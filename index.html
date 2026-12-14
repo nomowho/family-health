@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="家庭健康">
+<meta name="theme-color" content="#f6f4ef">
+<title>家庭健康紀錄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --bg:#f6f4ef; --card:#fff; --ink:#1d1d1b; --sub:#6b6862; --line:#e4e0d6;
+  --accent:#2f5d50; --accent-soft:#e3ece8; --warn:#b3412f; --warn-soft:#f6e3df;
+  --amber:#a8741a; --amber-soft:#f5ecd9;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',system-ui,sans-serif;font-size:15px;line-height:1.55;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+.num{font-family:var(--mono)}
+
+/* 頂部 */
+header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(env(safe-area-inset-top) + 10px) 16px 8px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{font-weight:700;font-size:17px;letter-spacing:.04em}
+.brand small{font-weight:400;color:var(--sub);font-size:12px;margin-left:6px}
+.icon-btn{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;background:var(--card)}
+.members{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.members::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:14px;background:var(--card);white-space:nowrap}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.add{color:var(--sub)}
+.demo-bar{background:var(--amber-soft);color:var(--amber);font-size:12px;text-align:center;padding:4px 8px}
+
+main{padding:16px 16px calc(96px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+h2{font-size:13px;font-weight:500;color:var(--sub);letter-spacing:.08em;margin:22px 0 8px;display:flex;justify-content:space-between;align-items:center}
+h2:first-child{margin-top:4px}
+h2 button{font-size:13px;color:var(--accent);font-weight:500;letter-spacing:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.card.tap{cursor:pointer}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.title{font-weight:500;font-size:16px}
+.meta{color:var(--sub);font-size:13px}
+.empty{color:var(--sub);font-size:14px;text-align:center;padding:22px 10px;border:1px dashed var(--line);border-radius:14px}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:1px 7px;margin:2px 4px 2px 0;background:var(--accent-soft);color:var(--accent)}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.amber{background:var(--amber-soft);color:var(--amber)}
+.tag.grey{background:#eeece6;color:var(--sub)}
+.pre{white-space:pre-wrap;font-size:14px;margin-top:6px}
+.kv{font-size:14px;margin-top:6px}
+.kv b{font-weight:500;color:var(--sub);margin-right:6px}
+
+/* 今日用藥 */
+.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.slot{border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:13px;background:var(--bg)}
+.slot.done{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* 健檢項目表 */
+table.items{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+table.items td{padding:5px 0;border-top:1px solid var(--line)}
+table.items td:nth-child(2){text-align:right;font-family:var(--mono)}
+table.items td:nth-child(3){text-align:right;color:var(--sub);font-size:12px;font-family:var(--mono);padding-left:8px}
+tr.abn td{color:var(--warn)}
+tr.abn td:nth-child(3){color:var(--warn)}
+
+/* 症狀熱度圖 */
+.heat-wrap{display:flex;gap:6px}
+.heat-labels{display:grid;grid-template-rows:repeat(7,1fr);gap:3px;font-size:10px;color:var(--sub);line-height:1}
+.heat-labels span{display:flex;align-items:center}
+.heat{flex:1;display:grid;grid-template-rows:repeat(7,1fr);grid-template-columns:repeat(12,1fr);grid-auto-flow:column;gap:3px}
+.heat div{aspect-ratio:1;border-radius:3px;background:#eeece6}
+.heat div.today{outline:1.5px solid var(--ink)}
+.legend{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--sub);margin-top:8px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+
+/* 底部分頁 */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(246,244,239,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{flex:1;padding:6px 0;font-size:13px;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button .ic{font-size:18px;line-height:1}
+nav.tabs button.on{color:var(--ink);font-weight:500}
+.fab{position:fixed;right:18px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:21;background:var(--accent);color:#fff;border-radius:999px;padding:12px 18px;font-size:15px;font-weight:500;box-shadow:0 6px 18px rgba(47,93,80,.28)}
+
+/* 表單面板 */
+.sheet-bg{position:fixed;inset:0;z-index:40;background:rgba(29,29,27,.38);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.sheet-bg{align-items:center}.sheet{border-radius:18px}}
+.sheet h3{font-size:18px;font-weight:700;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+.field input:not([type=checkbox]):not([type=range]),.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--card);font-size:16px}
+.field textarea{min-height:70px;resize:vertical}
+.checks{display:flex;flex-wrap:wrap;gap:6px}
+.checks label{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:10px;padding:6px 11px;background:var(--card);font-size:14px;color:var(--ink);margin:0}
+.range-wrap{display:flex;align-items:center;gap:10px}
+.range-wrap input{flex:1}
+.range-wrap output{font-family:var(--mono);font-size:18px;width:32px;text-align:right}
+.item-row{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr auto;gap:4px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+.item-row input{border:1px solid var(--line);border-radius:8px;padding:7px 6px;background:var(--card);font-size:15px;min-width:0;width:100%}
+.item-row input[name=in]{grid-column:1 / 5;font-weight:500}
+.item-row input[name=iv]{font-family:var(--mono)}
+.item-head{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr auto;gap:4px;font-size:11px;color:var(--sub);margin-bottom:4px}
+.item-head span:last-child{width:26px}
+.x{color:var(--sub);width:26px;font-size:16px}
+.actions{display:flex;gap:8px;margin-top:16px}
+.btn{flex:1;border-radius:12px;padding:11px;font-weight:500;border:1px solid var(--line);background:var(--card)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.del{flex:none;color:var(--warn);border-color:var(--warn-soft)}
+.hint{font-size:12px;color:var(--sub);margin-top:4px}
+.menu-list button{display:block;width:100%;text-align:left;padding:13px 4px;border-bottom:1px solid var(--line);font-size:15px}
+
+/* 鎖定／登入畫面 */
+.gate{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:14px}
+.gate h1{font-size:22px;letter-spacing:.06em}
+.gate p{color:var(--sub);font-size:14px;max-width:320px}
+.pin-dots{display:flex;gap:12px;margin:6px 0}
+.pin-dots i{width:13px;height:13px;border-radius:50%;border:1.5px solid var(--ink)}
+.pin-dots i.f{background:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px}
+.pad button{height:58px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:22px;font-family:var(--mono)}
+.err{color:var(--warn);font-size:13px;min-height:18px}
+
+/* 看診摘要 */
+.summary{position:fixed;inset:0;z-index:50;background:#fff;overflow:auto}
+.sum-bar{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sum-bar select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff}
+.sum-page{max-width:760px;margin:0 auto;padding:22px 22px 60px}
+.sum-page h1{font-size:22px;margin-bottom:2px}
+.sum-page h4{font-size:14px;font-weight:700;margin:18px 0 6px;padding-bottom:4px;border-bottom:1.5px solid var(--ink)}
+.sum-page table{width:100%;border-collapse:collapse;font-size:14px}
+.sum-page td,.sum-page th{text-align:left;padding:4px 6px 4px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.sum-page th{font-weight:500;color:var(--sub);font-size:12px}
+.sum-page .warn{color:var(--warn)}
+.sum-note{font-size:11px;color:var(--sub);margin-top:22px}
+@media print{
+  .sum-bar,header,nav,.fab,main{display:none!important}
+  .summary{position:static}
+  .sum-page{padding:0}
+}
+.toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:999px;font-size:14px;z-index:70;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   設定
+   ============================================================ */
+// Firebase 專案 family-health-nomo（2026-12-14 建，Spark 免費方案，新加坡）
+// apiKey 是公開識別碼，安全性靠資料庫規則（只允許 Nomo 的 Google 帳號）
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAtBQ8WP9fwsKHer09cigtbCxys_7F7eag',
+  authDomain: 'family-health-nomo.firebaseapp.com',
+  databaseURL: 'https://family-health-nomo-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'family-health-nomo',
+  storageBucket: 'family-health-nomo.firebasestorage.app',
+  messagingSenderId: '392912547141',
+  appId: '1:392912547141:web:eb0219504bdc83e19ca22c'
+};
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+
+const FREQ = ['早', '中', '晚', '睡前'];
+const DEPTS = ['家醫科','內科','心臟內科','腸胃科','新陳代謝科','腎臟科','胸腔內科','神經內科','外科','骨科','復健科','眼科','耳鼻喉科','皮膚科','泌尿科','婦產科','身心科','牙科','中醫','急診'];
+const COMMON_SYMPTOMS = ['頭痛','頭暈','咳嗽','喉嚨痛','流鼻水','發燒','胸悶','心悸','胃痛','胃脹','腹瀉','便秘','失眠','疲倦','腰痠','膝蓋痛','肩頸痠痛','皮膚癢','過敏'];
+// 常見健檢項目：選了會自動帶單位與一般參考範圍（實際以報告上印的為準，可改）
+const COMMON_ITEMS = [
+  {n:'身高',u:'cm'},{n:'體重',u:'kg'},{n:'BMI',u:'',lo:18.5,hi:24},{n:'腰圍',u:'cm',hi:90},
+  {n:'收縮壓',u:'mmHg',hi:130},{n:'舒張壓',u:'mmHg',hi:85},{n:'脈搏',u:'次/分',lo:60,hi:100},
+  {n:'空腹血糖',u:'mg/dL',lo:70,hi:99},{n:'糖化血色素 HbA1c',u:'%',hi:5.6},
+  {n:'總膽固醇',u:'mg/dL',hi:200},{n:'三酸甘油酯',u:'mg/dL',hi:150},{n:'LDL 低密度膽固醇',u:'mg/dL',hi:130},{n:'HDL 高密度膽固醇',u:'mg/dL',lo:40},
+  {n:'尿酸',u:'mg/dL',hi:7},{n:'肌酸酐',u:'mg/dL',lo:0.7,hi:1.3},{n:'eGFR',u:'mL/min',lo:60},
+  {n:'GOT (AST)',u:'U/L',hi:40},{n:'GPT (ALT)',u:'U/L',hi:40},{n:'γ-GT',u:'U/L',hi:61},
+  {n:'血紅素',u:'g/dL',lo:13,hi:17},{n:'白血球',u:'10³/μL',lo:4,hi:10},{n:'血小板',u:'10³/μL',lo:150,hi:400},
+  {n:'TSH',u:'μIU/mL',lo:0.4,hi:4},{n:'PSA',u:'ng/mL',hi:4},{n:'CEA',u:'ng/mL',hi:5},{n:'AFP',u:'ng/mL',hi:10}
+];
+
+const IS_LOCAL = location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]',''].includes(location.hostname);
+// 本機預覽一律示範模式，絕不寫進正式資料庫
+const MODE = (FIREBASE_CONFIG && !IS_LOCAL) ? 'cloud' : 'demo';
+const COLS = ['members','checkups','visits','meds','symptoms'];
+const LOCK_AFTER_MS = 3 * 60 * 1000;
+
+/* ============================================================
+   狀態與工具
+   ============================================================ */
+let DB = emptyDB();
+let S = { tab: 'home', member: localStorage.getItem('fh-member') || '', ready: false, user: null, locked: false, gate: '' };
+let FB = null; // cloud 模式下的 firebase 函式
+
+function emptyDB(){ return { members:{}, checkups:{}, visits:{}, meds:{}, symptoms:{}, medLogs:{} }; }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function ymd(d){ return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()); }
+function today(){ return ymd(new Date()); }
+function addDays(s, n){ const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); }
+function daysUntil(s){ return Math.round((new Date(s + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 86400000); }
+function nowLocal(){ const d = new Date(); return ymd(d) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function fmtDate(s){ if(!s) return ''; const [y,m,d] = s.slice(0,10).split('-'); return `${y}/${m}/${d}`; }
+function fmtDT(s){ if(!s) return ''; return fmtDate(s) + (s.length > 10 ? ' ' + s.slice(11,16) : ''); }
+function age(b){ if(!b) return ''; const t = new Date(), d = new Date(b); let a = t.getFullYear() - d.getFullYear(); if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) a--; return a; }
+function list(col, memberId){
+  return Object.entries(DB[col] || {}).map(([id, v]) => ({ id, ...v })).filter(x => !memberId || x.memberId === memberId);
+}
+function byDateDesc(k){ return (a, b) => String(b[k] || '').localeCompare(String(a[k] || '')); }
+function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1800); }
+function isAbn(it){
+  const v = parseFloat(it.v); if (isNaN(v)) return false;
+  const lo = parseFloat(it.lo), hi = parseFloat(it.hi);
+  return (!isNaN(lo) && v < lo) || (!isNaN(hi) && v > hi);
+}
+function refText(it){
+  const lo = it.lo !== '' && it.lo != null, hi = it.hi !== '' && it.hi != null;
+  if (lo && hi) return `${it.lo}–${it.hi}`;
+  if (hi) return `≤ ${it.hi}`;
+  if (lo) return `≥ ${it.lo}`;
+  return '';
+}
+function medActive(m, day){ day = day || today(); return (!m.start || m.start <= day) && (!m.end || m.end >= day); }
+function curMember(){ return DB.members[S.member] ? { id: S.member, ...DB.members[S.member] } : null; }
+async function sha(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('fh-' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join(''); }
+
+/* ============================================================
+   儲存層：demo＝localStorage；cloud＝Firebase Realtime Database
+   ============================================================ */
+const DEMO_KEY = 'fh-demo-db';
+const Store = {
+  async init(){
+    if (MODE === 'demo'){
+      try { DB = Object.assign(emptyDB(), JSON.parse(localStorage.getItem(DEMO_KEY) || 'null') || seedDemo()); }
+      catch(e){ DB = seedDemo(); }
+      this.saveDemo();
+      S.ready = true;
+      afterLoad();
+      return;
+    }
+    const [appM, authM, dbM] = await Promise.all([
+      import(SDK + 'firebase-app.js'), import(SDK + 'firebase-auth.js'), import(SDK + 'firebase-database.js')
+    ]);
+    const app = appM.initializeApp(FIREBASE_CONFIG);
+    const auth = authM.getAuth(app);
+    const db = dbM.getDatabase(app);
+    FB = { auth, db, ...authM, ...dbM };
+    let unsub = null;
+    authM.onAuthStateChanged(auth, user => {
+      S.user = user;
+      if (unsub){ unsub(); unsub = null; }
+      if (!user){ DB = emptyDB(); S.ready = true; S.gate = 'login'; S.unlockedOnce = false; render(); return; }
+      if (S.gate === 'login' || S.gate === 'denied') S.gate = '';
+      unsub = dbM.onValue(dbM.ref(db, 'users/' + user.uid), snap => {
+        DB = Object.assign(emptyDB(), snap.val() || {});
+        S.ready = true;
+        afterLoad();
+      }, err => { S.gate = 'denied'; S.ready = true; render(); console.error(err); });
+    });
+  },
+  saveDemo(){ localStorage.setItem(DEMO_KEY, JSON.stringify(DB)); },
+  async put(col, id, obj){
+    obj.updated = Date.now();
+    if (MODE === 'demo'){ DB[col][id] = obj; this.saveDemo(); render(); return; }
+    await FB.set(FB.ref(FB.db, `users/${S.user.uid}/${col}/${id}`), obj);
+  },
+  async del(col, id){
+    if (MODE === 'demo'){ delete DB[col][id]; this.saveDemo(); render(); return; }
+    await FB.remove(FB.ref(FB.db, `users/${S.user.uid}/${col}/${id}`));
+  },
+  async setLog(day, key, val){
+    if (MODE === 'demo'){
+      DB.medLogs[day] = DB.medLogs[day] || {};
+      if (val) DB.medLogs[day][key] = true; else delete DB.medLogs[day][key];
+      this.saveDemo(); render(); return;
+    }
+    const r = FB.ref(FB.db, `users/${S.user.uid}/medLogs/${day}/${key}`);
+    await (val ? FB.set(r, true) : FB.remove(r));
+  },
+  async replaceAll(data){
+    const clean = emptyDB();
+    for (const k of Object.keys(clean)) clean[k] = data[k] || {};
+    if (MODE === 'demo'){ DB = clean; this.saveDemo(); render(); return; }
+    await FB.set(FB.ref(FB.db, 'users/' + S.user.uid), clean);
+  }
+};
+
+function afterLoad(){
+  if (!DB.members[S.member]) S.member = Object.keys(DB.members).sort((a,b) => (DB.members[a].order||0) - (DB.members[b].order||0))[0] || '';
+  // 雲端模式：登入後第一次載入要先過 PIN；之後資料更新不打斷
+  if (MODE === 'cloud' && S.user && !S.unlockedOnce && !['pin','setpin','setpin2'].includes(S.gate))
+    S.gate = localStorage.getItem('fh-pin') ? 'pin' : 'setpin';
+  render();
+}
+
+/* ============================================================
+   示範資料（只在本機示範模式用，全是假的）
+   ============================================================ */
+function seedDemo(){
+  const d = emptyDB(), t = today();
+  const m1 = 'demo-me', m2 = 'demo-dad';
+  d.members[m1] = { name:'Nomo', birthday:'1984-03-15', gender:'男', blood:'O', allergies:'盤尼西林', chronic:'', emergency:'太太 0912-000-000', order:0 };
+  d.members[m2] = { name:'爸爸', birthday:'1956-08-02', gender:'男', blood:'A', allergies:'', chronic:'高血壓、第二型糖尿病', emergency:'Nomo', order:1 };
+  d.members['demo-mom'] = { name:'媽媽', birthday:'1958-11-20', gender:'女', blood:'B', allergies:'海鮮', chronic:'骨質疏鬆', emergency:'Nomo', order:2 };
+  const items = (bp, glu, chol, tg, ua) => [
+    {n:'收縮壓',v:bp,u:'mmHg',lo:'',hi:130},{n:'空腹血糖',v:glu,u:'mg/dL',lo:70,hi:99},
+    {n:'總膽固醇',v:chol,u:'mg/dL',lo:'',hi:200},{n:'三酸甘油酯',v:tg,u:'mg/dL',lo:'',hi:150},{n:'尿酸',v:ua,u:'mg/dL',lo:'',hi:7}
+  ];
+  d.checkups.c1 = { memberId:m1, date:'2024-11-12', hospital:'示範健檢中心', items: items(122, 92, 188, 120, 6.8), note:'' };
+  d.checkups.c2 = { memberId:m1, date:'2025-11-18', hospital:'示範健檢中心', items: items(128, 97, 206, 162, 7.4), note:'醫師建議減少含糖飲料' };
+  d.checkups.c3 = { memberId:m2, date:'2025-10-02', hospital:'示範醫院', items: items(142, 131, 215, 180, 6.2), note:'' };
+  d.visits.v1 = { memberId:m2, date:addDays(t,-28), hospital:'示範醫院', dept:'新陳代謝科', doctor:'王醫師', complaint:'例行追蹤', diagnosis:'第二型糖尿病、高血壓', orders:'持續服藥，三個月後抽血', nextVisit:addDays(t,12), cost:'150' };
+  d.visits.v2 = { memberId:m1, date:addDays(t,-6), hospital:'示範診所', dept:'耳鼻喉科', doctor:'李醫師', complaint:'喉嚨痛三天、咳嗽', diagnosis:'急性咽喉炎', orders:'多喝水，一週後未改善回診', nextVisit:'', cost:'200' };
+  d.meds.k1 = { memberId:m2, name:'Metformin 500mg', dose:'1 顆', freq:['早','晚'], purpose:'降血糖', start:addDays(t,-28), end:'', visitId:'v1', refillNo:'2', refillTotal:'3', refillNext:addDays(t,3) };
+  d.meds.k2 = { memberId:m2, name:'Amlodipine 5mg', dose:'1 顆', freq:['早'], purpose:'降血壓', start:addDays(t,-28), end:'', visitId:'v1', refillNo:'2', refillTotal:'3', refillNext:addDays(t,3) };
+  d.meds.k3 = { memberId:m1, name:'喉嚨消炎藥', dose:'1 包', freq:['早','中','晚'], purpose:'咽喉炎', start:addDays(t,-6), end:addDays(t,1), visitId:'v2' };
+  d.symptoms.s1 = { memberId:m1, at:addDays(t,-8) + 'T21:30', name:'喉嚨痛', severity:5, duration:'一整天', trigger:'熬夜', note:'' };
+  d.symptoms.s2 = { memberId:m1, at:addDays(t,-7) + 'T08:10', name:'咳嗽', severity:4, duration:'早上', trigger:'', note:'有痰' };
+  d.symptoms.s3 = { memberId:m1, at:addDays(t,-2) + 'T15:00', name:'肩頸痠痛', severity:3, duration:'下午', trigger:'久坐', note:'' };
+  d.symptoms.s4 = { memberId:m2, at:addDays(t,-3) + 'T07:00', name:'頭暈', severity:4, duration:'10 分鐘', trigger:'起床太快', note:'量血壓 145/90' };
+  d.medLogs[t] = { 'k2_早': true };
+  return d;
+}
+
+/* ============================================================
+   畫面
+   ============================================================ */
+function render(){
+  const app = document.getElementById('app');
+  if (!S.ready){ app.innerHTML = `<div class="gate"><p>載入中…</p></div>`; return; }
+  if (S.gate === 'login'){ app.innerHTML = loginHTML(); return; }
+  if (S.gate === 'denied'){ app.innerHTML = `<div class="gate"><h1>沒有權限</h1><p>這個 Google 帳號不能讀取資料。請換成 Nomo 的帳號。</p><button class="btn" data-act="logout">換帳號</button></div>`; return; }
+  if (S.gate === 'pin' || S.gate === 'setpin' || S.gate === 'setpin2'){ app.innerHTML = pinHTML(); return; }
+
+  const m = curMember();
+  const body = !m ? noMemberHTML() : ({ home: homeHTML, checkups: checkupsHTML, visits: visitsHTML, meds: medsHTML, symptoms: symptomsHTML }[S.tab])(m);
+  const fabLabel = { home:'＋ 記症狀', checkups:'＋ 健檢報告', visits:'＋ 看診紀錄', meds:'＋ 新增用藥', symptoms:'＋ 記症狀' }[S.tab];
+  const fabKind = { home:'symptom', checkups:'checkup', visits:'visit', meds:'med', symptoms:'symptom' }[S.tab];
+  const members = list('members').sort((a,b) => (a.order||0) - (b.order||0));
+  const tabs = [['home','⌂','今天'],['checkups','◫','健檢'],['visits','✚','看診'],['meds','◐','用藥'],['symptoms','◔','症狀']];
+
+  app.innerHTML = `
+    ${MODE === 'demo' ? `<div class="demo-bar">示範模式・資料只存在這台電腦的瀏覽器，內容都是假的</div>` : ''}
+    <header id="hdr">
+      <div class="top">
+        <div class="brand">家庭健康<small>${m ? esc(m.name) + (m.birthday ? '・' + age(m.birthday) + ' 歲' : '') : ''}</small></div>
+        <div style="display:flex;gap:6px">
+          ${m ? `<button class="icon-btn" data-act="summary">看診摘要</button>` : ''}
+          <button class="icon-btn" data-act="menu">選單</button>
+        </div>
+      </div>
+      <div class="members">
+        ${members.map(x => `<button class="chip ${x.id === S.member ? 'on' : ''}" data-act="member" data-id="${x.id}">${esc(x.name)}</button>`).join('')}
+        <button class="chip add" data-act="form" data-kind="member">＋ 家人</button>
+      </div>
+    </header>
+    <main>${body}</main>
+    ${m ? `<button class="fab" data-act="form" data-kind="${fabKind}">${fabLabel}</button>` : ''}
+    <nav class="tabs">${tabs.map(([k, ic, l]) => `<button class="${S.tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}"><span class="ic">${ic}</span>${l}</button>`).join('')}</nav>
+  `;
+}
+
+function noMemberHTML(){
+  return `<div class="empty" style="margin-top:30px">還沒有任何家人資料<br><br><button class="btn pri" data-act="form" data-kind="member" style="max-width:220px">新增第一位（通常是你自己）</button></div>`;
+}
+
+/* ---------- 今天 ---------- */
+function homeHTML(m){
+  const t = today();
+  const meds = list('meds', m.id).filter(x => medActive(x)).sort((a,b) => a.name.localeCompare(b.name));
+  const logs = DB.medLogs[t] || {};
+  const medCards = meds.length ? meds.map(x => {
+    const fq = (x.freq && x.freq.length) ? x.freq : ['需要時'];
+    return `<div class="card"><div class="row"><div class="title">${esc(x.name)}</div><div class="meta">${esc(x.dose || '')}</div></div>
+      ${x.purpose ? `<div class="meta">${esc(x.purpose)}</div>` : ''}
+      <div class="slots">${fq.map(s => { const k = x.id + '_' + s, on = !!logs[k];
+        return `<button class="slot ${on ? 'done' : ''}" data-act="log" data-key="${k}" data-on="${on ? 1 : 0}">${esc(s)}・${on ? '✓ 已吃' : '○ 未吃'}</button>`; }).join('')}</div></div>`;
+  }).join('') : `<div class="empty">今天沒有要吃的藥</div>`;
+
+  const upcoming = [];
+  list('visits', m.id).forEach(v => { if (v.nextVisit && v.nextVisit >= t) upcoming.push({ d: v.nextVisit, label: `回診・${v.hospital || ''} ${v.dept || ''}`, kind:'visit', id:v.id }); });
+  const refills = {};
+  list('meds', m.id).forEach(x => { if (x.refillNext && x.refillNext >= addDays(t,-3) && medActive(x, x.refillNext)) { const k = x.refillNext; (refills[k] = refills[k] || []).push(x); } });
+  Object.entries(refills).forEach(([d, xs]) => upcoming.push({ d, label: `慢箋領藥・${xs.map(x => x.name).join('、')}`, kind:'med', id:xs[0].id }));
+  upcoming.sort((a,b) => a.d.localeCompare(b.d));
+  const upHTML = upcoming.length ? upcoming.slice(0,6).map(u => { const n = daysUntil(u.d);
+    const badge = n < 0 ? `<span class="tag warn">已過 ${-n} 天</span>` : n === 0 ? `<span class="tag warn">今天</span>` : n <= 7 ? `<span class="tag amber">${n} 天後</span>` : `<span class="tag grey">${n} 天後</span>`;
+    return `<div class="card tap" data-act="form" data-kind="${u.kind}" data-id="${u.id}"><div class="row"><div>${esc(u.label)}</div>${badge}</div><div class="meta num">${fmtDate(u.d)}</div></div>`; }).join('')
+    : `<div class="empty">近期沒有回診或領藥</div>`;
+
+  const sy = list('symptoms', m.id).sort(byDateDesc('at')).slice(0,3);
+  const latest = list('checkups', m.id).sort(byDateDesc('date'))[0];
+  const abn = latest ? (latest.items || []).filter(isAbn) : [];
+
+  return `
+    <h2>今天要吃的藥 <span class="num">${fmtDate(t)}</span></h2>${medCards}
+    <h2>接下來</h2>${upHTML}
+    <h2>最近症狀 <button data-act="tab" data-tab="symptoms">全部 →</button></h2>
+    ${sy.length ? sy.map(symptomCard).join('') : `<div class="empty">還沒有記錄症狀</div>`}
+    ${latest ? `<h2>最近一次健檢 <button data-act="tab" data-tab="checkups">全部 →</button></h2>
+      <div class="card tap" data-act="form" data-kind="checkup" data-id="${latest.id}"><div class="row"><div class="title">${fmtDate(latest.date)}</div><div class="meta">${esc(latest.hospital || '')}</div></div>
+      ${abn.length ? `<div style="margin-top:6px">${abn.map(i => `<span class="tag warn">${esc(i.n)} ${esc(i.v)}</span>`).join('')}</div>` : `<div class="meta" style="margin-top:4px">沒有超出參考範圍的項目</div>`}</div>` : ''}
+    ${m.allergies ? `<h2>過敏</h2><div class="card"><span class="tag warn">${esc(m.allergies)}</span></div>` : ''}
+  `;
+}
+
+/* ---------- 健檢 ---------- */
+function checkupsHTML(m){
+  const cs = list('checkups', m.id).sort(byDateDesc('date'));
+  if (!cs.length) return `<h2>健檢報告</h2><div class="empty">還沒有健檢紀錄<br>拿出報告，按右下角新增</div>`;
+  return `<h2>健檢報告</h2>` + cs.map(c => {
+    const its = c.items || [], abn = its.filter(isAbn);
+    return `<div class="card tap" data-act="form" data-kind="checkup" data-id="${c.id}">
+      <div class="row"><div class="title num">${fmtDate(c.date)}</div><div class="meta">${esc(c.hospital || '')}</div></div>
+      <div style="margin-top:4px">${abn.length ? `<span class="tag warn">${abn.length} 項超出範圍</span>` : `<span class="tag">全部在範圍內</span>`}<span class="tag grey">${its.length} 項</span></div>
+      ${its.length ? `<table class="items">${its.map(i => `<tr class="${isAbn(i) ? 'abn' : ''}"><td>${esc(i.n)}</td><td>${esc(i.v)} <span style="font-size:12px">${esc(i.u || '')}</span></td><td>${esc(refText(i))}</td></tr>`).join('')}</table>` : ''}
+      ${c.note ? `<div class="pre meta">${esc(c.note)}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+/* ---------- 看診 ---------- */
+function visitsHTML(m){
+  const vs = list('visits', m.id).sort(byDateDesc('date'));
+  if (!vs.length) return `<h2>看診紀錄</h2><div class="empty">還沒有看診紀錄</div>`;
+  const meds = list('meds', m.id);
+  return `<h2>看診紀錄</h2>` + vs.map(v => {
+    const ms = meds.filter(x => x.visitId === v.id);
+    return `<div class="card tap" data-act="form" data-kind="visit" data-id="${v.id}">
+      <div class="row"><div class="title">${esc(v.hospital || '未填院所')}${v.dept ? `・${esc(v.dept)}` : ''}</div><div class="meta num">${fmtDate(v.date)}</div></div>
+      ${v.doctor ? `<div class="meta">${esc(v.doctor)}</div>` : ''}
+      ${v.complaint ? `<div class="kv"><b>主訴</b>${esc(v.complaint)}</div>` : ''}
+      ${v.diagnosis ? `<div class="kv"><b>診斷</b>${esc(v.diagnosis)}</div>` : ''}
+      ${v.orders ? `<div class="kv"><b>醫囑</b>${esc(v.orders)}</div>` : ''}
+      ${ms.length ? `<div style="margin-top:6px">${ms.map(x => `<span class="tag">${esc(x.name)}</span>`).join('')}</div>` : ''}
+      ${v.nextVisit ? `<div style="margin-top:6px"><span class="tag amber">下次回診 ${fmtDate(v.nextVisit)}</span></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+/* ---------- 用藥 ---------- */
+function medCard(x){
+  const v = x.visitId && DB.visits[x.visitId];
+  return `<div class="card tap" data-act="form" data-kind="med" data-id="${x.id}">
+    <div class="row"><div class="title">${esc(x.name)}</div><div class="meta">${esc(x.dose || '')}</div></div>
+    <div style="margin-top:4px">${(x.freq || []).map(f => `<span class="tag grey">${esc(f)}</span>`).join('')}${x.purpose ? `<span class="tag">${esc(x.purpose)}</span>` : ''}</div>
+    <div class="meta num" style="margin-top:4px">${x.start ? fmtDate(x.start) : '?'} → ${x.end ? fmtDate(x.end) : '持續'}</div>
+    ${x.refillNext && medActive(x) ? `<div style="margin-top:4px"><span class="tag amber">慢箋 ${esc(x.refillNo || '?')}/${esc(x.refillTotal || '?')}・下次領藥 ${fmtDate(x.refillNext)}</span></div>` : ''}
+    ${v ? `<div class="meta" style="margin-top:4px">開藥：${fmtDate(v.date)} ${esc(v.hospital || '')} ${esc(v.dept || '')}</div>` : ''}
+  </div>`;
+}
+function medsHTML(m){
+  const all = list('meds', m.id), t = today();
+  const now = all.filter(x => medActive(x)).sort((a,b) => a.name.localeCompare(b.name));
+  const past = all.filter(x => !medActive(x)).sort(byDateDesc('end'));
+  return `<h2>目前用藥 <span>${now.length} 種</span></h2>${now.length ? now.map(medCard).join('') : `<div class="empty">目前沒有用藥</div>`}
+    ${past.length ? `<h2>已停藥／未開始</h2>${past.map(medCard).join('')}` : ''}`;
+}
+
+/* ---------- 症狀 ---------- */
+function sevColor(n){ if (!n) return '#eeece6'; if (n <= 3) return '#e8d9a8'; if (n <= 6) return '#e0a35e'; return '#b3412f'; }
+function symptomCard(s){
+  return `<div class="card tap" data-act="form" data-kind="symptom" data-id="${s.id}">
+    <div class="row"><div class="title">${esc(s.name)}</div><span class="tag" style="background:${sevColor(s.severity)};color:${s.severity > 6 ? '#fff' : 'var(--ink)'}">嚴重度 ${esc(s.severity)}</span></div>
+    <div class="meta num">${fmtDT(s.at)}${s.duration ? `・${esc(s.duration)}` : ''}</div>
+    ${s.trigger ? `<div class="kv"><b>可能誘因</b>${esc(s.trigger)}</div>` : ''}
+    ${s.note ? `<div class="pre meta">${esc(s.note)}</div>` : ''}
+  </div>`;
+}
+function symptomsHTML(m){
+  const ss = list('symptoms', m.id).sort(byDateDesc('at'));
+  // 常用：這位家人記過的症狀優先
+  const cnt = {}; ss.forEach(s => cnt[s.name] = (cnt[s.name] || 0) + 1);
+  const quick = [...new Set([...Object.keys(cnt).sort((a,b) => cnt[b] - cnt[a]), ...COMMON_SYMPTOMS])].slice(0, 12);
+  // 近 12 週熱度圖（週一開頭）
+  const t = new Date(today() + 'T00:00:00'); const dow = (t.getDay() + 6) % 7;
+  const start = addDays(today(), -(7 * 11 + dow));
+  const max = {}; ss.forEach(s => { const d = s.at.slice(0,10); max[d] = Math.max(max[d] || 0, +s.severity || 0); });
+  const cells = []; for (let i = 0; i < 84; i++){ const d = addDays(start, i); if (d > today()) { cells.push(`<div style="background:transparent"></div>`); continue; }
+    cells.push(`<div class="${d === today() ? 'today' : ''}" style="background:${sevColor(max[d])}" title="${d}${max[d] ? '・最高 ' + max[d] : ''}"></div>`); }
+  return `
+    <h2>快速記錄</h2>
+    <div class="quick">${quick.map(q => `<button class="chip" data-act="quick" data-name="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <h2>近 12 週 <span class="meta">每格一天・顏色＝當天最嚴重的程度</span></h2>
+    <div class="card"><div class="heat-wrap"><div class="heat-labels"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+      <div class="heat">${cells.join('')}</div></div>
+      <div class="legend">輕 <i style="background:#e8d9a8"></i><i style="background:#e0a35e"></i><i style="background:#b3412f"></i> 重</div></div>
+    <h2>全部紀錄 <span>${ss.length} 筆</span></h2>
+    ${ss.length ? ss.map(symptomCard).join('') : `<div class="empty">還沒有記錄症狀</div>`}`;
+}
+
+/* ============================================================
+   表單
+   ============================================================ */
+const FORMS = {
+  member: { col:'members', title:'家人資料', fields:[
+    {k:'name',l:'稱呼',req:1,ph:'例：爸爸'},{k:'birthday',l:'生日',t:'date'},
+    {k:'gender',l:'性別',t:'select',opts:['','男','女','其他']},{k:'blood',l:'血型',t:'select',opts:['','A','B','O','AB','不確定']},
+    {k:'allergies',l:'過敏（藥物、食物）',ph:'例：盤尼西林、海鮮'},{k:'chronic',l:'慢性病／重大病史',t:'textarea'},
+    {k:'emergency',l:'緊急聯絡人'},{k:'note',l:'備註',t:'textarea'}]},
+  checkup: { col:'checkups', title:'健檢報告', fields:[
+    {k:'date',l:'檢查日期',t:'date',req:1,def:()=>today()},{k:'hospital',l:'院所'},
+    {k:'items',l:'檢查項目',t:'items'},{k:'note',l:'醫師建議／備註',t:'textarea'}]},
+  visit: { col:'visits', title:'看診紀錄', fields:[
+    {k:'date',l:'看診日期',t:'date',req:1,def:()=>today()},{k:'hospital',l:'醫院／診所'},
+    {k:'dept',l:'科別',list:'dl-dept'},{k:'doctor',l:'醫師'},
+    {k:'complaint',l:'主訴（為什麼去看）',t:'textarea'},{k:'diagnosis',l:'診斷'},
+    {k:'orders',l:'醫囑／檢查安排',t:'textarea'},{k:'nextVisit',l:'下次回診',t:'date'},
+    {k:'cost',l:'費用',t:'number'},{k:'note',l:'備註',t:'textarea'}]},
+  med: { col:'meds', title:'用藥', fields:[
+    {k:'name',l:'藥名（含劑量）',req:1,ph:'例：Amlodipine 5mg'},{k:'dose',l:'每次用量',ph:'例：1 顆'},
+    {k:'freq',l:'服用時間',t:'checks',opts:FREQ},{k:'purpose',l:'用途',ph:'例：降血壓'},
+    {k:'start',l:'開始日',t:'date',def:()=>today()},{k:'end',l:'結束日（長期用藥留空）',t:'date'},
+    {k:'visitId',l:'哪次看診開的',t:'visit'},
+    {k:'refillNo',l:'慢箋：這是第幾次領',t:'number'},{k:'refillTotal',l:'慢箋：共幾次',t:'number'},
+    {k:'refillNext',l:'慢箋：下次領藥日',t:'date'},{k:'note',l:'備註（副作用等）',t:'textarea'}]},
+  symptom: { col:'symptoms', title:'症狀', fields:[
+    {k:'name',l:'症狀',req:1,list:'dl-sym'},{k:'at',l:'發生時間',t:'datetime-local',def:()=>nowLocal()},
+    {k:'severity',l:'嚴重度（1 輕微 – 10 無法忍受）',t:'range',def:()=>3},
+    {k:'duration',l:'持續多久',ph:'例：半小時、整天'},{k:'trigger',l:'可能誘因',ph:'例：熬夜、吃辣'},
+    {k:'note',l:'備註',t:'textarea'}]}
+};
+
+function fieldHTML(f, v){
+  const id = 'f_' + f.k, val = v ?? '';
+  const lab = `<label for="${id}">${esc(f.l)}${f.req ? ' *' : ''}</label>`;
+  switch (f.t){
+    case 'textarea': return `<div class="field">${lab}<textarea id="${id}" name="${f.k}">${esc(val)}</textarea></div>`;
+    case 'select': return `<div class="field">${lab}<select id="${id}" name="${f.k}">${f.opts.map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`;
+    case 'checks': return `<div class="field"><label>${esc(f.l)}</label><div class="checks">${f.opts.map(o => `<label><input type="checkbox" name="${f.k}" value="${esc(o)}" ${(val || []).includes(o) ? 'checked' : ''}>${esc(o)}</label>`).join('')}</div></div>`;
+    case 'range': return `<div class="field">${lab}<div class="range-wrap"><input type="range" id="${id}" name="${f.k}" min="1" max="10" value="${esc(val || 3)}" oninput="this.nextElementSibling.value=this.value"><output>${esc(val || 3)}</output></div></div>`;
+    case 'visit': {
+      const vs = list('visits', S.member).sort(byDateDesc('date'));
+      return `<div class="field">${lab}<select id="${id}" name="${f.k}"><option value="">（不指定）</option>${vs.map(x => `<option value="${x.id}" ${x.id === val ? 'selected' : ''}>${fmtDate(x.date)} ${esc(x.hospital || '')} ${esc(x.dept || '')}</option>`).join('')}</select></div>`;
+    }
+    case 'items': {
+      const rows = (val && val.length ? val : [{}, {}, {}]).map(itemRowHTML).join('');
+      return `<div class="field"><label>${esc(f.l)}</label>
+        <div class="item-head"><span>數值</span><span>單位</span><span>參考下限</span><span>參考上限</span><span></span></div>
+        <div id="items">${rows}</div>
+        <button type="button" class="btn" data-act="addrow" style="flex:none;padding:7px 12px;font-size:14px">＋ 再加一項</button>
+        <div class="hint">選常見項目會自動帶單位和一般參考範圍，請以報告上印的範圍為準修改。超出範圍會標紅。</div></div>`;
+    }
+    default: return `<div class="field">${lab}<input id="${id}" name="${f.k}" type="${f.t || 'text'}" value="${esc(val)}" ${f.ph ? `placeholder="${esc(f.ph)}"` : ''} ${f.list ? `list="${f.list}"` : ''} ${f.t === 'number' ? 'inputmode="decimal" step="any"' : ''}></div>`;
+  }
+}
+function itemRowHTML(i){
+  i = i || {};
+  return `<div class="item-row"><input name="in" list="dl-items" value="${esc(i.n)}" placeholder="項目名稱（可從清單選）"><button type="button" class="x" data-act="delrow" aria-label="刪除這列">×</button><input name="iv" value="${esc(i.v)}" inputmode="decimal" placeholder="數值"><input name="iu" value="${esc(i.u)}" placeholder="單位"><input name="ilo" value="${esc(i.lo)}" inputmode="decimal" placeholder="下限"><input name="ihi" value="${esc(i.hi)}" inputmode="decimal" placeholder="上限"></div>`;
+}
+
+function openForm(kind, id, preset){
+  const F = FORMS[kind]; if (!F) return;
+  const rec = id ? (DB[F.col][id] || {}) : {};
+  const vals = {};
+  F.fields.forEach(f => { vals[f.k] = id ? rec[f.k] : (preset && preset[f.k] != null ? preset[f.k] : (f.def ? f.def() : '')); });
+  closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
+  bg.innerHTML = `<form class="sheet" id="sheetForm" autocomplete="off">
+    <h3>${id ? '編輯' : '新增'}${F.title}${kind !== 'member' && curMember() ? `<span class="meta">${esc(curMember().name)}</span>` : ''}</h3>
+    ${F.fields.map(f => fieldHTML(f, vals[f.k])).join('')}
+    <div class="actions">${id ? `<button type="button" class="btn del" data-act="delete">刪除</button>` : ''}<button type="button" class="btn" data-act="close">取消</button><button type="submit" class="btn pri">儲存</button></div>
+    <datalist id="dl-dept">${DEPTS.map(d => `<option value="${d}">`).join('')}</datalist>
+    <datalist id="dl-sym">${[...new Set([...list('symptoms', S.member).map(s => s.name), ...COMMON_SYMPTOMS])].map(d => `<option value="${esc(d)}">`).join('')}</datalist>
+    <datalist id="dl-items">${COMMON_ITEMS.map(d => `<option value="${esc(d.n)}">`).join('')}</datalist>
+  </form>`;
+  bg.dataset.kind = kind; bg.dataset.id = id || '';
+  bg.addEventListener('click', e => { if (e.target === bg) closeSheet(); });
+  document.body.appendChild(bg);
+  bg.querySelector('form').addEventListener('submit', e => { e.preventDefault(); saveForm(); });
+  bg.querySelector('#items')?.addEventListener('change', e => {
+    if (e.target.name !== 'in') return;
+    const c = COMMON_ITEMS.find(x => x.n === e.target.value); if (!c) return;
+    const r = e.target.parentElement;
+    if (!r.querySelector('[name=iu]').value) r.querySelector('[name=iu]').value = c.u || '';
+    if (!r.querySelector('[name=ilo]').value && c.lo != null) r.querySelector('[name=ilo]').value = c.lo;
+    if (!r.querySelector('[name=ihi]').value && c.hi != null) r.querySelector('[name=ihi]').value = c.hi;
+  });
+  const first = bg.querySelector('input:not([type=checkbox]):not([type=range]),textarea');
+  if (!id && first && window.innerWidth > 700) first.focus();
+}
+function closeSheet(){ document.getElementById('sheet')?.remove(); }
+
+async function saveForm(){
+  const bg = document.getElementById('sheet'), form = bg.querySelector('form');
+  const kind = bg.dataset.kind, id = bg.dataset.id || uid(), F = FORMS[kind];
+  const old = bg.dataset.id ? (DB[F.col][bg.dataset.id] || {}) : {};
+  const o = {};
+  for (const f of F.fields){
+    if (f.t === 'checks') o[f.k] = [...form.querySelectorAll(`[name="${f.k}"]:checked`)].map(x => x.value);
+    else if (f.t === 'items') o[f.k] = [...form.querySelectorAll('.item-row')].map(r => ({
+      n: r.querySelector('[name=in]').value.trim(), v: r.querySelector('[name=iv]').value.trim(), u: r.querySelector('[name=iu]').value.trim(),
+      lo: r.querySelector('[name=ilo]').value.trim(), hi: r.querySelector('[name=ihi]').value.trim() })).filter(i => i.n || i.v);
+    else if (f.t === 'range') o[f.k] = +form.elements[f.k].value;
+    else o[f.k] = (form.elements[f.k].value || '').trim();
+    if (f.req && !o[f.k]){ toast(`請填「${f.l}」`); form.elements[f.k]?.focus(); return; }
+  }
+  if (kind === 'member') o.order = old.order ?? Object.keys(DB.members).length;
+  else o.memberId = old.memberId || S.member;
+  if (old.created) o.created = old.created; else o.created = Date.now();
+  try {
+    await Store.put(F.col, id, o);
+    if (kind === 'member' && !bg.dataset.id){ S.member = id; localStorage.setItem('fh-member', id); render(); }
+    closeSheet(); toast('已儲存');
+  } catch(e){ console.error(e); toast('儲存失敗：' + (e.code || e.message)); }
+}
+
+async function deleteRec(){
+  const bg = document.getElementById('sheet'), kind = bg.dataset.kind, id = bg.dataset.id, F = FORMS[kind];
+  if (kind === 'member'){
+    const n = COLS.filter(c => c !== 'members').reduce((s, c) => s + list(c, id).length, 0);
+    if (n){ alert(`這位家人底下還有 ${n} 筆紀錄，請先刪掉那些紀錄，或改名就好。`); return; }
+  }
+  if (!confirm(`確定刪除這筆${F.title}？刪了無法復原。`)) return;
+  try { await Store.del(F.col, id); closeSheet(); toast('已刪除'); }
+  catch(e){ toast('刪除失敗：' + (e.code || e.message)); }
+}
+
+/* ============================================================
+   選單、成員管理、備份
+   ============================================================ */
+function openMenu(){
+  closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.id = 'sheet';
+  const members = list('members').sort((a,b) => (a.order||0) - (b.order||0));
+  bg.innerHTML = `<div class="sheet"><h3>選單<button class="meta" data-act="close">關閉</button></h3>
+    <div class="menu-list">
+      ${members.map(x => `<button data-act="form" data-kind="member" data-id="${x.id}">編輯家人：${esc(x.name)}</button>`).join('')}
+      <button data-act="form" data-kind="member">＋ 新增家人</button>
+      <button data-act="export">匯出備份（JSON 檔）</button>
+      <button data-act="import">從備份檔還原</button>
+      ${MODE === 'cloud' ? `<button data-act="resetpin">變更這台裝置的 PIN</button><button data-act="lock">立即鎖定</button><button data-act="logout">登出 Google（${esc(S.user?.email || '')}）</button>` : `<button data-act="resetdemo">重設示範資料</button>`}
+    </div>
+    <p class="hint" style="margin-top:12px">${MODE === 'cloud' ? '資料存在 Nomo 的 Firebase，只有登入的 Google 帳號讀得到。' : '示範模式：資料只在這台電腦的瀏覽器裡。'}這裡只做紀錄，不提供診斷或用藥建議。</p>
+  </div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) closeSheet(); });
+  document.body.appendChild(bg);
+}
+function exportJSON(){
+  const blob = new Blob([JSON.stringify({ app:'family-health', version:1, exported:new Date().toISOString(), data:DB }, null, 2)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `家庭健康備份_${today()}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('已匯出');
+}
+function importJSON(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = async () => {
+    try {
+      const j = JSON.parse(await inp.files[0].text());
+      if (j.app !== 'family-health' || !j.data) throw new Error('不是這個系統匯出的備份檔');
+      const n = Object.keys(j.data.members || {}).length;
+      if (!confirm(`備份檔日期 ${String(j.exported).slice(0,10)}，含 ${n} 位家人。\n還原會「整個取代」目前的資料，確定？`)) return;
+      await Store.replaceAll(j.data); closeSheet(); afterLoad(); toast('已還原');
+    } catch(e){ alert('還原失敗：' + e.message); }
+  };
+  inp.click();
+}
+
+/* ============================================================
+   看診摘要（給醫生看的一頁）
+   ============================================================ */
+function openSummary(months){
+  months = months || +(localStorage.getItem('fh-sum-months') || 3);
+  const m = curMember(); if (!m) return;
+  const from = addDays(today(), -Math.round(months * 30.4));
+  const meds = list('meds', m.id).filter(x => medActive(x)).sort((a,b) => a.name.localeCompare(b.name));
+  const visits = list('visits', m.id).filter(v => v.date >= from).sort(byDateDesc('date'));
+  const sy = list('symptoms', m.id).filter(s => s.at.slice(0,10) >= from).sort(byDateDesc('at'));
+  const agg = {}; sy.forEach(s => { const a = agg[s.name] = agg[s.name] || { n:0, max:0, last:'', first:s.at, sum:0 }; a.n++; a.sum += +s.severity || 0; a.max = Math.max(a.max, +s.severity || 0); if (!a.last || s.at > a.last) a.last = s.at; if (s.at < a.first) a.first = s.at; });
+  const cks = list('checkups', m.id).sort(byDateDesc('date'));
+  const latest = cks[0];
+  const abn = latest ? (latest.items || []).filter(isAbn) : [];
+  const prevVal = n => { const p = cks[1] && (cks[1].items || []).find(i => i.n === n); return p ? p.v : ''; };
+
+  const el = document.createElement('div'); el.className = 'summary'; el.id = 'summary';
+  el.innerHTML = `
+    <div class="sum-bar">
+      <button class="icon-btn" data-act="closesum">← 返回</button>
+      <select id="sumRange">${[1,3,6,12].map(n => `<option value="${n}" ${n === months ? 'selected' : ''}>近 ${n} 個月</option>`).join('')}</select>
+      <button class="icon-btn" data-act="print">列印／存 PDF</button>
+    </div>
+    <div class="sum-page">
+      <h1>${esc(m.name)} 的就醫摘要</h1>
+      <div class="meta">${[m.gender, m.birthday ? `${fmtDate(m.birthday)}（${age(m.birthday)} 歲）` : '', m.blood ? m.blood + ' 型' : ''].filter(Boolean).map(esc).join('・')}　整理日期 ${fmtDate(today())}・涵蓋近 ${months} 個月</div>
+
+      <h4>過敏與病史</h4>
+      <table><tr><th style="width:90px">過敏</th><td class="${m.allergies ? 'warn' : ''}">${esc(m.allergies || '無已知過敏')}</td></tr>
+      <tr><th>慢性病／病史</th><td>${esc(m.chronic || '—')}</td></tr></table>
+
+      <h4>目前用藥（${meds.length}）</h4>
+      ${meds.length ? `<table><tr><th>藥名</th><th>用量</th><th>時間</th><th>用途</th><th>開始</th></tr>
+        ${meds.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.dose || '')}</td><td>${esc((x.freq || []).join('、'))}</td><td>${esc(x.purpose || '')}</td><td class="num">${fmtDate(x.start)}</td></tr>`).join('')}</table>` : `<div class="meta">無</div>`}
+
+      <h4>近期症狀（${sy.length} 筆）</h4>
+      ${Object.keys(agg).length ? `<table><tr><th>症狀</th><th>次數</th><th>平均／最嚴重</th><th>第一次</th><th>最近一次</th></tr>
+        ${Object.entries(agg).sort((a,b) => b[1].n - a[1].n).map(([k, a]) => `<tr><td>${esc(k)}</td><td class="num">${a.n}</td><td class="num">${(a.sum / a.n).toFixed(1)} / ${a.max}</td><td class="num">${fmtDate(a.first)}</td><td class="num">${fmtDate(a.last)}</td></tr>`).join('')}</table>
+        ${sy.filter(s => s.trigger || s.note).length ? `<div style="margin-top:6px;font-size:13px">${sy.filter(s => s.trigger || s.note).slice(0,6).map(s => `<div>・${fmtDate(s.at)} ${esc(s.name)}：${esc([s.trigger && '誘因 ' + s.trigger, s.note].filter(Boolean).join('；'))}</div>`).join('')}</div>` : ''}` : `<div class="meta">這段期間沒有記錄症狀</div>`}
+
+      <h4>近期看診（${visits.length}）</h4>
+      ${visits.length ? `<table><tr><th>日期</th><th>院所／科別</th><th>診斷</th><th>醫囑</th></tr>
+        ${visits.map(v => `<tr><td class="num">${fmtDate(v.date)}</td><td>${esc(v.hospital || '')} ${esc(v.dept || '')}</td><td>${esc(v.diagnosis || '')}</td><td>${esc(v.orders || '')}</td></tr>`).join('')}</table>` : `<div class="meta">這段期間沒有看診紀錄</div>`}
+
+      <h4>最近一次健檢${latest ? `（${[fmtDate(latest.date), esc(latest.hospital || '')].filter(Boolean).join(' ')}）` : ''}超出參考範圍的項目</h4>
+      ${!latest ? `<div class="meta">沒有健檢紀錄</div>` : abn.length ? `<table><tr><th>項目</th><th>數值</th><th>參考範圍</th><th>前一次</th></tr>
+        ${abn.map(i => `<tr><td>${esc(i.n)}</td><td class="num warn">${esc(i.v)} ${esc(i.u || '')}</td><td class="num">${esc(refText(i))}</td><td class="num">${esc(prevVal(i.n))}</td></tr>`).join('')}</table>` : `<div class="meta">全部在參考範圍內</div>`}
+
+      <div class="sum-note">本摘要由家屬自行記錄整理，僅供就醫溝通參考。</div>
+    </div>`;
+  document.body.appendChild(el);
+  el.querySelector('#sumRange').addEventListener('change', e => { localStorage.setItem('fh-sum-months', e.target.value); el.remove(); openSummary(+e.target.value); });
+}
+
+/* ============================================================
+   登入與 PIN
+   ============================================================ */
+function loginHTML(){
+  return `<div class="gate"><h1>家庭健康紀錄</h1><p>請用 Nomo 的 Google 帳號登入。<br>資料只有這個帳號讀得到。</p>
+    <button class="btn pri" style="flex:none;padding:12px 28px" data-act="login">用 Google 登入</button><div class="err" id="err"></div></div>`;
+}
+let pinBuf = '', pinFirst = '';
+function pinHTML(){
+  const msg = S.gate === 'pin' ? '輸入 PIN 解鎖' : S.gate === 'setpin' ? '設定這台裝置的 PIN（4–6 碼）' : '再輸入一次確認';
+  return `<div class="gate"><h1>家庭健康紀錄</h1><p>${msg}</p>
+    <div class="pin-dots">${[0,1,2,3,4,5].map(i => `<i class="${i < pinBuf.length ? 'f' : ''}"></i>`).join('')}</div>
+    <div class="err" id="err">${esc(S.pinErr || '')}</div>
+    <div class="pad">${[1,2,3,4,5,6,7,8,9].map(n => `<button data-act="pin" data-n="${n}">${n}</button>`).join('')}
+      <button data-act="pinback" style="font-size:15px">刪除</button><button data-act="pin" data-n="0">0</button><button data-act="pinok" style="font-size:15px">確定</button></div>
+    ${S.gate === 'pin' ? `<button class="meta" data-act="forgotpin" style="margin-top:8px">忘記 PIN（重新登入 Google）</button>` : ''}</div>`;
+}
+async function pinSubmit(){
+  if (pinBuf.length < 4){ S.pinErr = '至少 4 碼'; render(); return; }
+  if (S.gate === 'pin'){
+    if (await sha(pinBuf) === localStorage.getItem('fh-pin')){ S.unlockedOnce = true; S.pinErr = ''; pinBuf = ''; S.gate = ''; render(); }
+    else { S.pinErr = 'PIN 不對'; pinBuf = ''; render(); }
+  } else if (S.gate === 'setpin'){ pinFirst = pinBuf; pinBuf = ''; S.gate = 'setpin2'; S.pinErr = ''; render(); }
+  else if (S.gate === 'setpin2'){
+    if (pinBuf === pinFirst){ localStorage.setItem('fh-pin', await sha(pinBuf)); S.unlockedOnce = true; S.gate = ''; S.pinErr = ''; pinBuf = ''; toast('PIN 已設定'); render(); }
+    else { S.gate = 'setpin'; S.pinErr = '兩次不一樣，請重設'; pinBuf = ''; pinFirst = ''; render(); }
+  }
+}
+async function login(){
+  try { await FB.signInWithPopup(FB.auth, new FB.GoogleAuthProvider()); S.gate = ''; }
+  catch(e){
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') return FB.signInWithRedirect(FB.auth, new FB.GoogleAuthProvider());
+    const el = document.getElementById('err'); if (el) el.textContent = '登入失敗：' + e.code;
+  }
+}
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (MODE !== 'cloud') return;
+  if (document.hidden) hiddenAt = Date.now();
+  else if (hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_MS && S.user && localStorage.getItem('fh-pin')){ closeSheet(); document.getElementById('summary')?.remove(); S.gate = 'pin'; render(); }
+});
+
+/* ============================================================
+   事件
+   ============================================================ */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  switch (a){
+    case 'tab': S.tab = b.dataset.tab; render(); window.scrollTo(0,0); break;
+    case 'member': S.member = b.dataset.id; localStorage.setItem('fh-member', S.member); render(); break;
+    case 'form': if (b.dataset.kind !== 'member' && !curMember()) return; openForm(b.dataset.kind, b.dataset.id); break;
+    case 'quick': openForm('symptom', '', { name: b.dataset.name }); break;
+    case 'close': closeSheet(); break;
+    case 'delete': deleteRec(); break;
+    case 'addrow': document.getElementById('items').insertAdjacentHTML('beforeend', itemRowHTML()); break;
+    case 'delrow': b.parentElement.remove(); break;
+    case 'log': try { await Store.setLog(today(), b.dataset.key, b.dataset.on !== '1'); } catch(err){ toast('儲存失敗'); } break;
+    case 'menu': openMenu(); break;
+    case 'summary': openSummary(); break;
+    case 'closesum': document.getElementById('summary')?.remove(); break;
+    case 'print': window.print(); break;
+    case 'export': exportJSON(); break;
+    case 'import': importJSON(); break;
+    case 'resetdemo': if (confirm('把示範資料重設回初始狀態？')){ localStorage.removeItem(DEMO_KEY); location.reload(); } break;
+    case 'login': login(); break;
+    case 'logout': localStorage.removeItem('fh-pin'); await FB.signOut(FB.auth); S.unlockedOnce = false; closeSheet(); break;
+    case 'lock': closeSheet(); S.gate = 'pin'; render(); break;
+    case 'resetpin': closeSheet(); S.gate = 'setpin'; pinBuf = ''; render(); break;
+    case 'forgotpin': localStorage.removeItem('fh-pin'); await FB.signOut(FB.auth); S.unlockedOnce = false; break;
+    case 'pin': if (pinBuf.length < 6){ pinBuf += b.dataset.n; S.pinErr = ''; render(); } break;
+    case 'pinback': pinBuf = pinBuf.slice(0,-1); render(); break;
+    case 'pinok': pinSubmit(); break;
+  }
+});
+document.addEventListener('keydown', e => {
+  if (!['pin','setpin','setpin2'].includes(S.gate)) return;
+  if (/^\d$/.test(e.key) && pinBuf.length < 6){ pinBuf += e.key; S.pinErr = ''; render(); }
+  else if (e.key === 'Backspace'){ pinBuf = pinBuf.slice(0,-1); render(); }
+  else if (e.key === 'Enter') pinSubmit();
+});
+
+render();
+Store.init().catch(err => { console.error(err); document.getElementById('app').innerHTML = `<div class="gate"><h1>載入失敗</h1><p>${esc(err.message)}</p></div>`; });
+</script>
+</body>
+</html>
