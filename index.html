@@ -122,6 +122,13 @@ main{max-width:760px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
 
 /* 走勢 */
 .spark{width:58px;height:24px;flex:none;overflow:visible}
+.ocr-busy{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.ocr-box{background:var(--cell);border-radius:16px;padding:22px 28px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;font-size:16px;font-weight:500;min-width:200px}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--fill2);border-top-color:var(--blue);animation:spin 0.9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ocr-banner{margin:14px 16px 0;padding:11px 14px;border-radius:12px;background:rgba(0,122,255,.1);font-size:14px;line-height:1.45;display:flex;flex-direction:column;gap:4px}
+.ocr-banner.warn{background:rgba(255,149,0,.14)}
+.it.unsure input,.unsure-in{background:rgba(255,149,0,.18)!important;border-radius:6px}
 .qm-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .qm{background:var(--cell);border-radius:12px;padding:10px 8px 9px;text-align:center;display:flex;flex-direction:column;gap:3px;min-width:0}
 .qm:active{background:var(--fill2)}
@@ -173,6 +180,7 @@ main{max-width:760px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
 .it-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:6px;margin-top:4px;padding-left:32px}
 .it-grid input[name=iv]{font-weight:600;font-variant-numeric:tabular-nums}
 .it-head{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:6px;padding:0 16px 4px 48px;font-size:11px;color:var(--label2)}
+.plus-ic.cam{background:var(--blue)}.plus-ic.cam .i{width:15px;height:15px;stroke:#fff}
 .plus-ic{width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
 
 /* ===== 確認選單（Action Sheet） ===== */
@@ -283,6 +291,7 @@ const LOCK_AFTER_MS = 3 * 60 * 1000;
 
 /* 線條圖示（仿 SF Symbols） */
 const I = {
+  camera:'<svg class="i" viewBox="0 0 24 24"><path d="M4 8.5a2 2 0 0 1 2-2h2l1.5-2h5L16 6.5h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   home:'<svg class="i" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.8l8.5 6.7V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/></svg>',
   chart:'<svg class="i" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 15l3.5-4 3 2.5L20 7"/></svg>',
   visit:'<svg class="i" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
@@ -1045,6 +1054,7 @@ function itemRowHTML(i){
 }
 function formBodyHTML(F, vals, kind, id){
   let html = '', run = [], runGrp = '';
+  if (!id && (kind === 'visit' || kind === 'med')) html += sec('', `<button type="button" class="cell act tap" data-act="ocr" data-mode="${kind === 'med' ? 'med' : 'labs'}"><span class="plus-ic cam">${I.camera}</span>${kind === 'med' ? '拍藥袋自動填寫' : '拍抽血單自動填寫'}</button>`, kind === 'med' ? '拍藥袋或處方單，自動填好藥名、用量、早中晚和天數，確認後再存。' : '拍檢驗單或醫院 App 截圖，自動填好數字和參考範圍；兩個日期會分成兩筆。');
   const flush = () => { if (run.length){ html += sec(runGrp ? esc(runGrp) : '', run.join(''), run.hint); run = []; } };
   for (const f of F.fields){
     const v = vals[f.k];
@@ -1132,7 +1142,9 @@ async function saveForm(){
   try {
     await Store.put(F.col, id, o);
     if (kind === 'member' && !bg.dataset.id){ S.member = id; localStorage.setItem('fh-member', id); render(); }
-    closeSheet(); toast('已儲存'); goBack();
+    closeSheet(); toast('已儲存');
+    if (S.ocrQueue && S.ocrQueue.length){ setTimeout(openOcrNext, 350); return; }
+    goBack();
   } catch(e){ console.error(e); toast('儲存失敗：' + (e.code || e.message)); }
 }
 
@@ -1240,6 +1252,123 @@ async function importCheckups(){
     }
     if (added || addedV){ closeSheet(); S.tab = 'checkups'; S.ckFilter = ''; render(); scrollTo(0,0); toast([added && `${added} 份報告`, addedV && `${addedV} 次看診`].filter(Boolean).join('、') + ' 已匯入'); }
   } catch(e){ ask({ title:'匯入失敗', msg:e.message, okOnly:true }); }
+}
+
+/* ============================================================
+   拍照辨識：抽血單／檢驗截圖、藥袋 → 預先填好的表單（確認後才存）
+   ============================================================ */
+const OCR_URL = 'https://family-health-ocr.nomowho.workers.dev/ocr';
+function pickImage(){
+  return new Promise(res => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = () => res(inp.files[0] || null);
+    inp.click();
+  });
+}
+// 縮到長邊 1568px 的 JPEG（Claude 看圖的建議上限，檔案也小）
+async function shrinkImage(file){
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation:'from-image' }); }
+  catch { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('讀不到這張照片')); im.src = URL.createObjectURL(file); }); }
+  const w = bmp.width, h = bmp.height, k = Math.min(1, 1568 / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+function ocrBusy(on, text){
+  document.getElementById('ocrBusy')?.remove();
+  if (!on) return;
+  const d = document.createElement('div'); d.id = 'ocrBusy'; d.className = 'ocr-busy';
+  d.innerHTML = `<div class="ocr-box"><div class="spin"></div><div>${esc(text)}</div><div class="c-s">通常 10–30 秒</div></div>`;
+  document.body.appendChild(d);
+}
+function knownNames(){
+  return [...new Set([...COMMON_ITEMS.map(d => d.n), ...points(S.member).map(p => p.n)])].filter(Boolean);
+}
+function demoOcr(mode){
+  const t = today();
+  return mode === 'med'
+    ? { hospital:'示範診所', date:addDays(t,-1), note:'', meds:[
+        { name:'示範降壓藥 5mg', dose:'1 顆', freq:['早'], purpose:'降血壓', days:'28', refillNo:'1', refillTotal:'3', warn:'可能頭暈，起身放慢', unsure:false },
+        { name:'示範胃藥', dose:'1 包', freq:['早','晚'], purpose:'保護胃', days:'7', refillNo:'', refillTotal:'', warn:'', unsure:true } ] }
+    : { note:'示範：這是假的辨識結果', visits:[
+        { date:addDays(t,-7), hospital:'示範診所', items:[
+          { n:'總膽固醇', raw:'Cholesterol', v:'199', u:'mg/dL', lo:'', hi:'200', ref:'<200', unsure:false },
+          { n:'LDL 低密度膽固醇', raw:'LDL', v:'131', u:'mg/dL', lo:'', hi:'130', ref:'<130', unsure:true } ] },
+        { date:addDays(t,-60), hospital:'示範診所', items:[
+          { n:'TSH 甲狀腺刺激素', raw:'TSH', v:'2.5', u:'μIU/mL', lo:'0.35', hi:'4.94', ref:'0.35~4.94', unsure:false } ] } ] };
+}
+async function runOcr(mode){
+  if (!curMember()) return;
+  const file = await pickImage(); if (!file) return;
+  ocrBusy(true, mode === 'med' ? '正在讀藥袋…' : '正在讀檢驗數字…');
+  try {
+    let data;
+    if (MODE === 'demo'){ await new Promise(r => setTimeout(r, 900)); data = demoOcr(mode); }
+    else {
+      const image = await shrinkImage(file);
+      const token = await FB.auth.currentUser.getIdToken();
+      const r = await fetch(OCR_URL, { method:'POST', headers:{ 'Content-Type':'application/json', Authorization:'Bearer ' + token },
+        body:JSON.stringify({ mode, image, mediaType:'image/jpeg', names:knownNames(), today:today() }) });
+      const j = await r.json().catch(() => ({ error:`辨識服務沒有回應（${r.status}）` }));
+      if (!r.ok || j.error) throw new Error(j.error || `辨識失敗（${r.status}）`);
+      data = j.data;
+    }
+    ocrBusy(false);
+    const queue = mode === 'med' ? medQueue(data) : labQueue(data);
+    if (!queue.length){ await ask({ title:'沒有讀到內容', msg:(data.note ? data.note + '\n' : '') + (mode === 'med' ? '照片裡找不到藥品資訊，' : '照片裡找不到檢驗數字，') + '可以換一張清楚一點的照片，或改用手動輸入。', okOnly:true }); return; }
+    S.ocrQueue = queue;
+    openOcrNext();
+  } catch(e){
+    ocrBusy(false);
+    ask({ title:'辨識失敗', msg:(e.message || String(e)) + '\n\n可以再試一次，或改用手動輸入。', okOnly:true });
+  }
+}
+function labQueue(data){
+  const vs = asArr(data.visits).map(v => ({ ...v, items:asArr(v.items).filter(i => i && i.n && String(i.v).trim()) })).filter(v => v.items.length)
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return vs.map((v, k) => {
+    const items = v.items.map(i => {
+      const b = readingBase(i.n), o = { n:i.n, v:String(i.v).trim(), u:i.u || b.u || '', lo:i.lo ?? '', hi:i.hi ?? '' };
+      if (b.g) o.g = b.g;
+      if (i.ref && !(String(o.lo) || String(o.hi))) o.ref = i.ref;
+      return o;
+    });
+    const unsure = v.items.filter(i => i.unsure).map(i => i.n);
+    const renamed = v.items.filter(i => i.raw && i.raw !== i.n).map(i => `${i.raw}→${i.n}`);
+    return { kind:'visit', preset:{ date:/^\d{4}-\d{2}-\d{2}$/.test(v.date || '') ? v.date : today(), hospital:v.hospital || '', items, note:k === 0 ? (data.note || '') : '' },
+      unsure, banner:[`辨識出 ${items.length} 項${vs.length > 1 ? `（第 ${k + 1}／${vs.length} 筆，日期 ${v.date || '看不出來，先填今天'}）` : ''}。請對照照片確認，沒問題再按「完成」。`,
+        !v.date && '照片上看不出日期，先填了今天，請改成抽血那天。',
+        unsure.length && `橘色的 ${unsure.length} 項看不太清楚，請特別確認。`,
+        renamed.length && `名稱已對到你原本的項目：${renamed.slice(0, 6).join('、')}${renamed.length > 6 ? '…' : ''}`].filter(Boolean) };
+  });
+}
+function medQueue(data){
+  const ms = asArr(data.meds).filter(x => x && x.name);
+  const start = /^\d{4}-\d{2}-\d{2}$/.test(data.date || '') ? data.date : today();
+  return ms.map((x, k) => {
+    const days = parseInt(x.days, 10), rNo = parseInt(x.refillNo, 10), rTot = parseInt(x.refillTotal, 10);
+    const chronic = rTot > 1;
+    const preset = { name:x.name, dose:x.dose || '', purpose:x.purpose || '', start, freq:asArr(x.freq).filter(f => FREQ.includes(f)),
+      end: days > 0 && !chronic ? addDays(start, days - 1) : '', refillNo:isNaN(rNo) ? '' : String(rNo), refillTotal:isNaN(rTot) ? '' : String(rTot),
+      refillNext: chronic && days > 0 && rNo < rTot ? addDays(start, days) : '', note:x.warn || '' };
+    if (x.hospital || data.hospital) preset.note = [preset.note, `開藥：${data.hospital || ''}`].filter(Boolean).join('\n');
+    return { kind:'med', preset, unsure:x.unsure ? ['*'] : [],
+      banner:[`藥袋第 ${k + 1}／${ms.length} 種：${x.name}。請對照藥袋確認，沒問題再按「完成」。`,
+        x.unsure && '這一種看不太清楚，藥名和用法請特別確認。',
+        chronic ? '慢性處方箋：結束日留空，下次領藥日是用給藥天數推算的。' : days > 0 ? `給藥 ${days} 天，已算好結束日。` : '',
+        k === 0 && data.note].filter(Boolean) };
+  });
+}
+function openOcrNext(){
+  const e = (S.ocrQueue || []).shift(); if (!e) return;
+  openForm(e.kind, '', e.preset);
+  const bg = document.getElementById('sheet'); if (!bg) return;
+  bg.dataset.ocr = '1';
+  bg.querySelector('[data-act=ocr]')?.closest('.sec')?.remove();
+  bg.querySelector('.sheet-body').insertAdjacentHTML('afterbegin', `<div class="ocr-banner ${e.unsure.length ? 'warn' : ''}">${e.banner.map(t => `<div>${esc(t)}</div>`).join('')}</div>`);
+  if (e.kind === 'visit') bg.querySelectorAll('#items .it').forEach(r => { if (e.unsure.includes(r.querySelector('[name=in]').value)) r.classList.add('unsure'); });
+  else if (e.unsure.length) bg.querySelector('[name=name]')?.classList.add('unsure-in');
 }
 
 /* ============================================================
@@ -1356,12 +1485,15 @@ document.addEventListener('click', async e => {
     case 'member': S.member = b.dataset.id; S.ckFilter = ''; localStorage.setItem('fh-member', S.member); render(); break;
     case 'form': if (b.dataset.kind !== 'member' && !curMember()) return; openForm(b.dataset.kind, b.dataset.id); break;
     case 'quick': openForm('symptom', '', { name: b.dataset.name }); break;
-    case 'close': { const f = document.querySelector('#sheet form'); closeSheet(); if (f) goBack(); else S.back = null; } break;
+    case 'close': { const f = document.querySelector('#sheet form'); closeSheet();
+      if (f && S.ocrQueue && S.ocrQueue.length){ const k = await choose(`還有 ${S.ocrQueue.length} 筆辨識結果還沒存`, ['看下一筆', '全部放棄']); if (k === 0){ openOcrNext(); break; } S.ocrQueue = []; }
+      if (f) goBack(); else S.back = null; } break;
     case 'delete': deleteRec(); break;
     case 'addrow': { const box = document.getElementById('items'); box.insertAdjacentHTML('beforeend', itemRowHTML()); box.lastElementChild.querySelector('input').focus(); break; }
     case 'delrow': b.closest('.it').remove(); break;
     case 'log': try { await Store.setLog(today(), b.dataset.key, b.dataset.on !== '1'); } catch(err){ toast('儲存失敗'); } break;
-    case 'addck': { const i = await choose('新增到「' + (curMember()?.name || '') + '」', ['單項數字（看診、自己量）', '整份健檢報告']); if (i === 0) addReading(); else if (i === 1) openForm('checkup'); break; }
+    case 'addck': { const i = await choose('新增到「' + (curMember()?.name || '') + '」', ['📷 拍抽血單／檢驗截圖', '單項數字（看診、自己量）', '整份健檢報告']); if (i === 0) runOcr('labs'); else if (i === 1) addReading(); else if (i === 2) openForm('checkup'); break; }
+    case 'ocr': runOcr(b.dataset.mode); break;
     case 'addreading': addReading(b.dataset.name); break;
     case 'goal': openGoal(b.dataset.name); break;
     case 'finding': openFinding(b.dataset.name); break;
