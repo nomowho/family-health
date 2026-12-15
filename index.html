@@ -122,6 +122,13 @@ main{max-width:760px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inse
 
 /* 走勢 */
 .spark{width:58px;height:24px;flex:none;overflow:visible}
+.qm-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.qm{background:var(--cell);border-radius:12px;padding:10px 8px 9px;text-align:center;display:flex;flex-direction:column;gap:3px;min-width:0}
+.qm:active{background:var(--fill2)}
+.qm-l{font-size:13px;color:var(--label2);font-weight:500}
+.qm-v{font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qm-v small{font-size:11px;font-weight:400;color:var(--label2);margin-left:1px}
+.qm-d{font-size:11px;color:var(--label3)}
 .trend-hero{padding:14px 16px 4px}
 .trend-hero .v{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
 .trend-hero .v small{font-size:17px;font-weight:500;color:var(--label2);margin-left:4px}
@@ -250,7 +257,7 @@ const COMMON_ITEMS = [
   {n:'三酸甘油酯',u:'mg/dL',hi:150,g:'血脂'},{n:'總膽固醇',u:'mg/dL',hi:200,g:'血脂'},{n:'HDL 高密度膽固醇',u:'mg/dL',lo:40,g:'血脂'},
   {n:'LDL 低密度膽固醇',u:'mg/dL',hi:130,g:'血脂'},{n:'總膽固醇/HDL 比值',u:'',hi:5,g:'血脂'},{n:'LDL/HDL 比值',u:'',hi:3,g:'血脂'},
   {n:'空腹血糖',u:'mg/dL',lo:70,hi:99,g:'血糖'},{n:'糖化血色素 HbA1c',u:'%',hi:5.7,g:'血糖'},
-  {n:'TSH 甲狀腺刺激素',u:'μIU/mL',lo:0.27,hi:4.2,g:'甲狀腺'},
+  {n:'TSH 甲狀腺刺激素',u:'μIU/mL',lo:0.27,hi:4.2,g:'甲狀腺'},{n:'Free T4 游離甲狀腺素',u:'ng/dL',lo:0.7,hi:1.48,g:'甲狀腺'},
   {n:'GOT (AST)',u:'IU/L',lo:5,hi:35,g:'肝功能'},{n:'GPT (ALT)',u:'IU/L',lo:5,hi:35,g:'肝功能'},{n:'γ-GT',u:'IU/L',lo:8,hi:61,g:'肝功能'},
   {n:'總蛋白',u:'g/dL',lo:6.3,hi:8.5,g:'肝功能'},{n:'白蛋白',u:'g/dL',lo:3.5,hi:5.2,g:'肝功能'},{n:'鹼性磷酸酶',u:'U/L',lo:40,hi:129,g:'肝功能'},
   {n:'總膽紅素',u:'mg/dL',lo:0.2,hi:1.2,g:'肝功能'},{n:'直接膽紅素',u:'mg/dL',lo:0.1,hi:0.5,g:'肝功能'},
@@ -259,16 +266,19 @@ const COMMON_ITEMS = [
   {n:'白血球',u:'10³/μL',lo:4,hi:10,g:'血液'},{n:'紅血球',u:'10⁶/μL',lo:4.7,hi:6.1,g:'血液'},{n:'血紅素',u:'g/dL',lo:14,hi:18,g:'血液'},
   {n:'血小板',u:'10³/μL',lo:130,hi:400,g:'血液'},
   {n:'AFP 甲種胎兒蛋白',u:'ng/mL',hi:7,g:'腫瘤標記'},{n:'CEA 癌胚胎抗原',u:'ng/mL',hi:4.7,g:'腫瘤標記'},{n:'PSA 前列腺特異抗原',u:'ng/mL',hi:4,g:'腫瘤標記'},
-  {n:'維生素 D',u:'ng/mL',lo:30,g:'營養素'},{n:'維生素 B12',u:'μg/L',lo:197,hi:771,g:'營養素'}
+  {n:'維生素 D',u:'ng/mL',lo:30,g:'營養素'},{n:'維生素 B12',u:'μg/L',lo:197,hi:771,g:'營養素'},
+  {n:'肺結節最大徑',u:'cm',g:'影像與心電圖'},{n:'脂肪肝程度',u:'級',hi:0,g:'影像與心電圖'},
+  {n:'腹部超音波',u:'',g:'影像與心電圖'},{n:'低劑量肺部電腦斷層',u:'',g:'影像與心電圖'},{n:'胸部 X 光',u:'',g:'影像與心電圖'},
+  {n:'靜態心電圖',u:'',g:'影像與心電圖'},{n:'周邊動脈硬化評估',u:'',g:'影像與心電圖'}
 ];
 const TAB_TITLE = { home:'今天', checkups:'健檢', visits:'看診', meds:'用藥', symptoms:'症狀' };
 
 const IS_LOCAL = location.protocol === 'file:' || ['localhost','127.0.0.1','[::1]',''].includes(location.hostname);
 // 本機預覽一律示範模式，絕不寫進正式資料庫
 const MODE = (FIREBASE_CONFIG && !IS_LOCAL) ? 'cloud' : 'demo';
-const COLS = ['members','checkups','visits','meds','symptoms','readings'];
+const COLS = ['members','checkups','visits','meds','symptoms','readings','changes','goals'];
 // 指標分類的排列順序（沒列到的排在後面）
-const GROUP_ORDER = ['血脂','肝功能','血壓','血糖','身體測量','心臟血管','腎功能','甲狀腺','營養素','血液','腫瘤標記','骨骼肌肉','尿液','肝炎與糞便','眼睛與聽力'];
+const GROUP_ORDER = ['血脂','肝功能','血壓','血糖','身體測量','心臟血管','影像與心電圖','腎功能','甲狀腺','營養素','血液','腫瘤標記','骨骼肌肉','尿液','肝炎與糞便','眼睛與聽力'];
 const LOCK_AFTER_MS = 3 * 60 * 1000;
 
 /* 線條圖示（仿 SF Symbols） */
@@ -295,7 +305,7 @@ let DB = emptyDB();
 let S = { tab: 'home', member: localStorage.getItem('fh-member') || '', ready: false, user: null, locked: false, gate: '', ckFilter: '' };
 let FB = null; // cloud 模式下的 firebase 函式
 
-function emptyDB(){ return { members:{}, checkups:{}, visits:{}, meds:{}, symptoms:{}, readings:{}, medLogs:{} }; }
+function emptyDB(){ return { members:{}, checkups:{}, visits:{}, meds:{}, symptoms:{}, readings:{}, changes:{}, goals:{}, medLogs:{} }; }
 function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function pad2(n){ return String(n).padStart(2,'0'); }
@@ -439,6 +449,13 @@ function seedDemo(){
   d.visits.v1.items = [{ n:'空腹血糖', v:'124', u:'mg/dL', lo:'70', hi:'99', g:'血糖' }];
   d.readings.r1 = { memberId:m1, date:addDays(t,-15), n:'GPT (ALT)', v:'44', u:'IU/L', lo:'5', hi:'35', g:'肝功能', source:'示範診所抽血', note:'' };
   d.readings.r2 = { memberId:m1, date:addDays(t,-3), n:'收縮壓', v:'124', u:'mmHg', lo:'', hi:'130', g:'血壓', source:'自己量', note:'' };
+  d.readings.r3 = { memberId:m1, date:addDays(t,-10), n:'三酸甘油酯', v:'128', u:'mg/dL', lo:'', hi:'150', g:'血脂', source:'示範診所抽血', note:'' };
+  d.changes.h1 = { memberId:m1, title:'戒手搖飲（示範）', kind:'飲食', start:addDays(t,-60), end:'', note:'' };
+  d.goals.g1 = { memberId:m1, n:'三酸甘油酯', dir:'低於', target:'120', note:'' };
+  d.checkups.c1.items.push({ n:'腹部超音波', v:'正常', g:'影像與心電圖' });
+  d.checkups.c2.items.push({ n:'腹部超音波', v:'輕度脂肪肝', g:'影像與心電圖', f:'1' }, { n:'脂肪肝程度', v:'1', u:'級', lo:'', hi:'0', g:'影像與心電圖', ref:'0 無・1 輕・2 中・3 重' });
+  d.symptoms.s5 = { memberId:m1, at:addDays(t,-12) + 'T09:00', name:'咳嗽', severity:3, duration:'早上', trigger:'', note:'' };
+  d.symptoms.s6 = { memberId:m1, at:addDays(t,-1) + 'T22:00', name:'咳嗽', severity:4, duration:'晚上', trigger:'冷氣', note:'' };
   return d;
 }
 
@@ -503,6 +520,85 @@ function dueBadge(d){
   const n = daysUntil(d);
   return n < 0 ? `<span class="badge b-red">已過 ${-n} 天</span>` : n === 0 ? `<span class="badge b-red">今天</span>` : n <= 14 ? `<span class="badge b-orange">${n} 天後</span>` : `<span class="badge b-gray">${n} 天後</span>`;
 }
+// 30 天內出現 3 次以上的症狀
+function recurring(memberId){
+  const from = addDays(today(), -30), cnt = {};
+  list('symptoms', memberId).filter(s => String(s.at).slice(0,10) >= from).forEach(s => { const c = cnt[s.name] = cnt[s.name] || { name:s.name, n:0, last:'', max:0 }; c.n++; if (s.at > c.last) c.last = s.at; c.max = Math.max(c.max, +s.severity || 0); });
+  return Object.values(cnt).filter(c => c.n >= 3).sort((a, b) => b.n - a.n);
+}
+function recurringSec(memberId){
+  const rs = recurring(memberId); if (!rs.length) return '';
+  return sec(`<span style="color:var(--orange);font-weight:600">反覆出現的症狀</span>`, rs.map(r => `<div class="cell tap" data-act="tab" data-tab="symptoms">${icon(I.alert,'orange')}<div class="c-main"><div class="c-t">${esc(r.name)}</div><div class="c-s num">30 天內 ${r.n} 次・最近 ${fmtDate(r.last)}・最嚴重 ${r.max}</div></div>${chev}</div>`).join(''),
+    '同一個症狀 30 天內記了 3 次以上。持續的話，看醫生時記得提，看診摘要也會列出來。', 'icons');
+}
+
+/* ---------- 快速量測 ---------- */
+const QUICK = {
+  bp:    { label:'血壓', unit:'mmHg', fields:[['收縮壓','收縮壓（高）'],['舒張壓','舒張壓（低）'],['脈搏','脈搏（選填）']] },
+  weight:{ label:'體重', unit:'kg', fields:[['體重','體重']] },
+  waist: { label:'腰圍', unit:'cm', fields:[['腰圍','腰圍']] },
+  pulse: { label:'心率', unit:'次/分', fields:[['脈搏','靜止心率']] }
+};
+function quickTile(k){
+  const q = QUICK[k], ps = q.fields.slice(0, k === 'bp' ? 2 : 1).map(([n]) => series(S.member, n).pop());
+  const has = ps[0], val = !has ? '—' : k === 'bp' ? (ps[1] ? `${ps[0].v}/${ps[1].v}` : ps[0].v) : has.v;
+  const abn = ps.some(p => p && isAbn(p));
+  return `<button class="qm tap" data-act="quickm" data-k="${k}"><div class="qm-l">${q.label}</div><div class="qm-v num ${abn ? 'red' : ''}">${esc(val)}<small>${has && k !== 'bp' ? q.unit : ''}</small></div><div class="qm-d num">${has ? fmtDate(has.date).slice(5) : '還沒量'}</div></button>`;
+}
+function openQuick(k){
+  const q = QUICK[k]; if (!q || !curMember()) return;
+  const bg = openSheet(`<form id="quickForm" autocomplete="off" style="display:contents">
+    ${sheetNav(`<button type="button" class="nav-btn" data-act="close">取消</button>`, `記錄${q.label}`, `<button type="submit" class="nav-btn b">完成</button>`)}
+    <div class="sheet-body">
+      ${sec('', q.fields.map(([n, l], i) => `<div class="f"><label class="f-l" for="q_${i}">${esc(l)}</label><input id="q_${i}" name="q${i}" inputmode="decimal" placeholder="${esc(readingBase(n).u || '')}"></div>`).join('')
+        + `<div class="f"><label class="f-l" for="q_date">日期</label><input id="q_date" name="date" type="date" value="${today()}"></div>`,
+        k === 'weight' && !series(S.member, '身高').length ? '還沒有身高資料，BMI 要等健檢報告匯入身高後才會自動算。' : k === 'weight' ? 'BMI 會用最近一次的身高自動算好一起存。' : k === 'bp' ? '建議早上起床、休息 5 分鐘後量，同一個時間比較準。' : '')}
+    </div></form>`, { view:'quick' });
+  bg.querySelector('form').addEventListener('submit', e => { e.preventDefault(); saveQuick(k); });
+  setTimeout(() => bg.querySelector('#q_0')?.focus(), 350);
+}
+async function saveQuick(k){
+  const q = QUICK[k], f = document.getElementById('quickForm'), date = f.elements.date.value || today();
+  const vals = q.fields.map((x, i) => (f.elements['q' + i].value || '').trim());
+  const need = k === 'bp' ? 2 : 1;
+  for (let i = 0; i < need; i++) if (!isNum(vals[i])){ toast(`請填「${q.fields[i][1]}」的數字`); f.elements['q' + i].focus(); return; }
+  if (vals.slice(need).some(v => v && !isNum(v))){ toast('請填數字'); return; }
+  const recs = [];
+  q.fields.forEach(([n], i) => { if (isNum(vals[i])) recs.push({ n, v:vals[i] }); });
+  if (k === 'weight'){
+    const h = series(S.member, '身高').pop();
+    if (h && h.val > 0){ const bmi = num(vals[0]) / Math.pow(h.val / 100, 2); recs.push({ n:'BMI', v:(Math.round(bmi * 10) / 10).toFixed(1) }); }
+  }
+  try {
+    for (const r of recs){
+      const b = readingBase(r.n), o = { memberId:S.member, date, n:r.n, v:r.v, u:b.u || '', lo:String(b.lo ?? ''), hi:String(b.hi ?? ''), source:'自己量', note:'', created:Date.now() };
+      if (b.g) o.g = b.g; if (b.ref) o.ref = b.ref;
+      await Store.put('readings', uid(), o);
+    }
+    closeSheet(); toast(`已記錄${q.label}` + (recs.some(r => r.n === 'BMI') ? '（含 BMI）' : ''));
+  } catch(e){ toast('儲存失敗：' + (e.code || e.message)); }
+}
+
+/* ---------- 加入手機行事曆（.ics） ---------- */
+function exportICS(){
+  const m = curMember(); if (!m) return;
+  const evs = upcomingFor(m).filter(u => u.d >= today());
+  if (!evs.length){ toast('目前沒有未來的回診或追蹤'); return; }
+  const d8 = s => s.replace(/-/g, ''), stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const escI = s => String(s).replace(/\\/g, '\\\\').replace(/[,;]/g, x => '\\' + x).replace(/\n/g, '\\n');
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//family-health//TW','CALSCALE:GREGORIAN'];
+  evs.forEach((u, i) => lines.push('BEGIN:VEVENT', `UID:fh-${d8(u.d)}-${i}-${S.member}@family-health`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d8(u.d)}`, `DTEND;VALUE=DATE:${d8(addDays(u.d, 1))}`,
+    `SUMMARY:${escI(m.name + '・' + u.t)}`, 'DESCRIPTION:家庭健康紀錄', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escI(u.t)}`, 'TRIGGER:-PT15H', 'END:VALARM', 'END:VEVENT'));
+  lines.push('END:VCALENDAR');
+  const blob = new Blob([lines.join('\r\n')], { type:'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url;
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) a.target = '_blank'; else a.download = `健康提醒_${m.name}_${today()}.ics`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast(`已產生 ${evs.length} 個提醒`);
+}
+
 function homeHTML(m){
   const t = today();
   const meds = list('meds', m.id).filter(x => medActive(x)).sort((a,b) => a.name.localeCompare(b.name));
@@ -519,13 +615,18 @@ function homeHTML(m){
     : `<div class="empty-cell">近期沒有回診、領藥或追蹤</div>`;
 
   const sy = list('symptoms', m.id).sort(byDateDesc('at')).slice(0,3);
-  const focus = trackList(m.id).filter(x => x.abn).sort((a, b) => b.dev - a.dev);
+  const tl = trackList(m.id);
+  const red = tl.filter(x => x.level === 'red').sort((a, b) => b.dev - a.dev), yellow = tl.filter(x => x.level === 'yellow');
 
   return `
+    <div class="sec"><div class="sec-h">快速量測</div><div class="qm-row">${Object.keys(QUICK).map(quickTile).join('')}</div>
+      <div class="sec-f">點一下就能記；兩次健檢之間的數字，最能看出早期變化。</div></div>
     ${sec('今天要吃的藥', medCells, '', 'icons')}
-    ${sec('接下來', upHTML, up.some(u => u.fu) ? '綠旗是健檢報告建議的追蹤，做完點進去標記完成。' : '', 'icons')}
-    ${focus.length ? sec(`<span class="red" style="font-weight:600">特別關注・${focus.length} 項超出範圍</span> <button data-act="tab" data-tab="checkups">全部指標</button>`,
-      focus.slice(0, 5).map(trackCell).join('') + (focus.length > 5 ? `<button class="cell act tap" data-act="tab" data-tab="checkups"><div class="c-main">還有 ${focus.length - 5} 項，看全部</div>${chev}</button>` : '')) : ''}
+    ${red.length ? sec(`<span class="red" style="font-weight:600">特別關注・${red.length} 項超出範圍</span> <button data-act="tab" data-tab="checkups">全部指標</button>`,
+      red.slice(0, 5).map(trackCell).join('') + (red.length > 5 ? `<button class="cell act tap" data-act="tab" data-tab="checkups"><div class="c-main">還有 ${red.length - 5} 項，看全部</div>${chev}</button>` : '')) : ''}
+    ${yellow.length ? sec(`<span style="color:var(--orange);font-weight:600">留意・${yellow.length} 項</span>`, yellow.slice(0, 3).map(trackCell).join('') + (yellow.length > 3 ? `<button class="cell act tap" data-act="tab" data-tab="checkups"><div class="c-main">還有 ${yellow.length - 3} 項</div>${chev}</button>` : ''), '還在範圍內，但接近邊界或最近三次一路變差。') : ''}
+    ${recurringSec(m.id)}
+    ${sec(`接下來 ${up.length ? '<button data-act="ics">加入行事曆</button>' : ''}`, upHTML, up.some(u => u.fu) ? '綠旗是健檢報告建議的追蹤，做完點進去標記完成。「加入行事曆」會把未來的回診、領藥、追蹤放進手機行事曆，前一天早上 9 點提醒。' : '', 'icons')}
     ${sec(`最近症狀 <button data-act="tab" data-tab="symptoms">全部</button>`, sy.length ? sy.map(symptomCell).join('') : `<div class="empty-cell">還沒有記錄症狀</div>`, '', 'icons')}
     ${m.allergies ? sec('過敏', `<div class="cell"><div class="c-main"><div class="c-t red">${esc(m.allergies)}</div></div></div>`) : ''}
   `;
@@ -549,7 +650,23 @@ function deviation(p){
   if (!isNaN(lo) && v < lo) return (lo - v) / (Math.abs(lo) || 1);
   return 0;
 }
-// 每個指標一列：最新一次的值、上一次、走勢方向
+// 報告上判讀為異常：數字看參考範圍，文字結果看報告標記
+function flagged(i){ return isAbn(i) || (!isNum(i.v) && !!i.f); }
+// 黃色預警：還在範圍內，但接近上下限、或最近三次一路往範圍外走
+function warnOf(t){
+  if (t.abn) return '';
+  const l = t.last, v = l.val, lo = num(l.lo), hi = num(l.hi), out = [];
+  if (!isNaN(hi) && !isNaN(lo)){ const mg = (hi - lo) * .1; if (v >= hi - mg) out.push('接近上限'); else if (v <= lo + mg) out.push('接近下限'); }
+  else if (!isNaN(hi) && hi > 0 && v >= hi * .9) out.push('接近上限');
+  else if (!isNaN(lo) && lo > 0 && v <= lo * 1.1) out.push('接近下限');
+  if (t.ps.length >= 3){
+    const [a, b, c] = t.ps.slice(-3).map(p => p.val), mid = (lo + hi) / 2;
+    const away = (x, y) => !isNaN(hi) && isNaN(lo) ? y > x : !isNaN(lo) && isNaN(hi) ? y < x : !isNaN(lo) && !isNaN(hi) ? Math.abs(y - mid) > Math.abs(x - mid) : false;
+    if (away(a, b) && away(b, c)) out.push('連續 3 次變差');
+  }
+  return out.join('、');
+}
+// 每個指標一列：最新一次的值、上一次、走勢方向、紅黃綠等級
 function trackList(memberId){
   const by = new Map();
   points(memberId).forEach(p => { if (!by.has(p.n)) by.set(p.n, []); by.get(p.n).push(p); });
@@ -558,8 +675,26 @@ function trackList(memberId){
     ps.sort(byPointDate);
     const last = ps[ps.length - 1], prev = ps[ps.length - 2];
     const g = ([...ps].reverse().find(p => p.g) || {}).g || '其他';
-    return { n, ps, last, prev, g, abn:isAbn(last), dev:deviation(last) };
+    const t = { n, ps, last, prev, g, abn:isAbn(last), dev:deviation(last), goal:goalOf(memberId, n) };
+    t.warn = warnOf(t); t.level = t.abn ? 'red' : t.warn ? 'yellow' : 'ok';
+    return t;
   }).sort((a, b) => gi(a.g) - gi(b.g) || a.g.localeCompare(b.g));
+}
+// 文字型發現（影像、心電圖）：每一種一列，看歷次結果
+const FINDING_GROUP = '影像與心電圖';
+function findingList(memberId){
+  const by = new Map();
+  const add = (it, date, where, src, sid) => { if (!it || !it.n || isNum(it.v) || it.g !== FINDING_GROUP) return; if (!by.has(it.n)) by.set(it.n, []); by.get(it.n).push({ ...it, date, where, src, sid }); };
+  list('checkups', memberId).forEach(c => asArr(c.items).forEach(it => add(it, c.date, c.hospital || '健檢', 'checkup', c.id)));
+  list('visits', memberId).forEach(v => asArr(v.items).forEach(it => add(it, v.date, [v.hospital, v.dept].filter(Boolean).join(' ') || '看診', 'visit', v.id)));
+  return [...by].map(([n, ps]) => { ps.sort(byPointDate); return { n, ps, last:ps[ps.length - 1] }; });
+}
+function goalOf(memberId, n){ return list('goals', memberId).find(g => g.n === n) || null; }
+function goalText(goal, t){
+  if (!goal || !isNum(goal.target)) return '';
+  const tg = num(goal.target), v = t.last.val, below = goal.dir !== '高於';
+  const ok = below ? v < tg : v > tg;
+  return ok ? `<b style="color:var(--green)">已達目標 ${below ? '<' : '>'}${esc(goal.target)}</b>` : `目標 ${below ? '<' : '>'}${esc(goal.target)}・還差 ${trimNum(Math.abs(v - tg))}`;
 }
 function trendNote(t){
   if (!t.prev) return '';
@@ -569,10 +704,11 @@ function trendNote(t){
 }
 function trackCell(t){
   const l = t.last, latestDate = list('checkups', S.member).reduce((m, c) => c.date > m ? c.date : m, '');
-  const when = l.date !== latestDate ? `${fmtDate(l.date).slice(5)} ${l.where}` : '';
+  const when = l.date !== latestDate ? `${fmtDate(l.date).slice(5)} ${esc(l.where)}` : '';
+  const color = t.level === 'red' ? 'red' : t.level === 'yellow' ? 'orange' : '';
   return `<div class="cell tap" data-act="trend" data-name="${esc(t.n)}"><div class="c-main"><div class="c-t">${esc(t.n)}</div>
-    <div class="c-s num">${[refText(l) && '參考 ' + esc(refText(l)), esc(when), trendNote(t)].filter(Boolean).join('・')}</div></div>
-    ${sparkSVG(t.ps)}<div class="c-r num ${t.abn ? 'red' : ''}">${esc(l.v)}<small>${esc(l.u || '')}</small></div>${chev}</div>`;
+    <div class="c-s num">${[refText(l) && '參考 ' + esc(refText(l)), when, t.warn && `<b style="color:var(--orange)">${esc(t.warn)}</b>`, trendNote(t), goalText(t.goal, t)].filter(Boolean).join('・')}</div></div>
+    ${sparkSVG(t.ps)}<div class="c-r num" ${color ? `style="color:var(--${color})"` : ''}>${esc(l.v)}<small>${esc(l.u || '')}</small></div>${chev}</div>`;
 }
 function sparkSVG(pts){
   if (!pts.length) return '';
@@ -581,19 +717,41 @@ function sparkSVG(pts){
   const last = xy[xy.length - 1], lastAbn = isAbn(pts[pts.length - 1]);
   return `<svg class="spark" viewBox="0 0 ${W} ${H}">${pts.length > 1 ? `<polyline points="${xy.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--label3)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>` : ''}<circle cx="${last[0]}" cy="${last[1]}" r="2.8" fill="var(--${lastAbn ? 'red' : 'blue'})"/></svg>`;
 }
+function findingCell(f){
+  const l = f.last;
+  return `<div class="cell tap" data-act="finding" data-name="${esc(f.n)}"><div class="c-main"><div class="c-t">${esc(f.n)}</div>
+    <div class="c-s ${l.f ? 'red' : ''}">${esc(l.v)}</div><div class="c-s num">${fmtDate(l.date)}・${esc(l.where)}${f.ps.length > 1 ? `・共 ${f.ps.length} 次` : ''}</div></div>${chev}</div>`;
+}
+function changeCell(c){
+  const on = !c.end || c.end >= today();
+  return `<div class="cell tap" data-act="form" data-kind="change" data-id="${c.id}">${icon(I.flag, on ? 'indigo' : 'label3')}<div class="c-main"><div class="c-t">${esc(c.title)}</div>
+    <div class="c-s num">${esc([c.kind, `${fmtDate(c.start)} 起` + (c.end ? `・${fmtDate(c.end)} 止` : '・進行中')].filter(Boolean).join('・'))}</div></div>${chev}</div>`;
+}
 function checkupsHTML(m){
   const cs = list('checkups', m.id).sort(byDateDesc('date'));
-  const tl = trackList(m.id);
+  const tl = trackList(m.id), fl = findingList(m.id), ch = list('changes', m.id).sort(byDateDesc('start'));
   if (!cs.length && !tl.length) return sec('', `<div class="empty-cell">還沒有任何數字<br>按右上角 ＋ 新增健檢報告或單項數字，<br>也可以從左上角選單匯入健檢報告</div>`);
-  const focus = tl.filter(t => t.abn).sort((a, b) => b.dev - a.dev);
-  const rest = groupBy(tl.filter(t => !t.abn).map(t => ({ ...t, g:t.g })));
+  const red = tl.filter(t => t.level === 'red').sort((a, b) => b.dev - a.dev);
+  const yellow = tl.filter(t => t.level === 'yellow');
+  const rest = groupBy(tl.filter(t => t.level === 'ok'));
   return `
-    <div class="sec-f" style="margin-top:14px">共追蹤 ${tl.length} 項指標，${focus.length ? `<b class="red">${focus.length} 項超出參考範圍</b>，放在最上面` : '全部在參考範圍內'}。點任一項看歷次走勢、補填新的數字。</div>
-    ${focus.length ? sec(`<span class="red" style="font-weight:600">特別關注・${focus.length} 項超出範圍</span>`, focus.map(trackCell).join(''), '依超出的幅度排序。看醫生或自己量到新數字，點進該項按「新增一次數字」。') : ''}
+    <div class="sec-f" style="margin-top:14px">共追蹤 ${tl.length} 項指標：<b class="red">${red.length} 項超出範圍</b>、<b style="color:var(--orange)">${yellow.length} 項要留意</b>，其餘在範圍內。點任一項看走勢、補數字、設目標。</div>
+    ${red.length ? sec(`<span class="red" style="font-weight:600">特別關注・${red.length} 項超出範圍</span>`, red.map(trackCell).join(''), '依超出的幅度排序。') : ''}
+    ${yellow.length ? sec(`<span style="color:var(--orange);font-weight:600">留意・${yellow.length} 項接近上限或連續變差</span>`, yellow.map(trackCell).join(''), '還在參考範圍內，但已經接近邊界，或最近三次一路往範圍外走。早期徵兆通常長這樣，看醫生時可以一起提。') : ''}
+    ${fl.length ? sec(esc(FINDING_GROUP) + '（文字結果）', fl.map(findingCell).join(''), '超音波、X 光、心電圖這類文字判讀，點進去看歷次結果比較。') : ''}
+    ${sec(`生活改變 <button data-act="form" data-kind="change">新增</button>`, ch.length ? ch.map(changeCell).join('') : `<div class="empty-cell">還沒有紀錄<br>例如：戒手搖飲、每週網球 3 次、開始吃維生素 D</div>`,
+      '記下哪天開始改變，走勢圖會標出這一天，並自動比較改變前後的平均。', 'icons')}
     ${[...rest].map(([g, ts]) => sec(esc(g), ts.map(trackCell).join(''))).join('')}
-    ${cs.length ? sec('歷次報告', cs.map(c => { const a = asArr(c.items).filter(isAbn).length;
-      return `<div class="cell tap" data-act="report" data-id="${c.id}">${icon(I.doc,'green')}<div class="c-main"><div class="c-t num">${fmtDate(c.date)}</div><div class="c-s">${esc([c.hospital, asArr(c.items).length + ' 項'].filter(Boolean).join('・'))}</div></div>${a ? `<span class="badge b-red">${a} 項超出</span>` : `<span class="badge b-green">正常</span>`}${chev}</div>`; }).join(''), '', 'icons') : ''}
+    ${cs.length ? sec('歷次報告', cs.map(c => { const a = asArr(c.items).filter(flagged).length;
+      return `<div class="cell tap" data-act="report" data-id="${c.id}">${icon(I.doc,'green')}<div class="c-main"><div class="c-t num">${fmtDate(c.date)}</div><div class="c-s">${esc([c.hospital, asArr(c.items).length + ' 項'].filter(Boolean).join('・'))}</div></div>${a ? `<span class="badge b-red">${a} 項異常</span>` : `<span class="badge b-green">正常</span>`}${chev}</div>`; }).join(''), '', 'icons') : ''}
   `;
+}
+function openFinding(name){
+  const m = curMember(); if (!m) return;
+  const f = findingList(m.id).find(x => x.n === name); if (!f) return;
+  openSheet(`${sheetNav('', esc(name), `<button class="nav-btn b" data-act="close">完成</button>`)}
+    <div class="sheet-body">${sec(`歷次結果 ${f.ps.length} 筆`, f.ps.slice().reverse().map(p => `<div class="cell tap" ${p.src === 'checkup' ? `data-act="report" data-id="${p.sid}"` : `data-act="form" data-kind="visit" data-id="${p.sid}"`}><div class="c-main"><div class="c-t num">${fmtDate(p.date)}・${esc(p.where)}</div><div class="c-s ${p.f ? 'red' : ''}" style="white-space:pre-wrap">${esc(p.v)}</div></div>${chev}</div>`).join(''),
+      '新的結果可以填在健檢報告或看診紀錄的檢驗數字裡，項目名稱從清單選同一個，就會接在這裡。')}</div>`, { view:'finding', name });
 }
 
 /* ---------- 看診 ---------- */
@@ -641,6 +799,7 @@ function symptomsHTML(m){
     cells.push(`<div class="${d === today() ? 'today' : ''}" style="background:${sevColor(max[d])}" title="${d}${max[d] ? '・最高 ' + max[d] : ''}"></div>`); }
   return `
     <div class="sec"><div class="sec-h">快速記錄</div><div class="pills">${quick.map(q => `<button class="pill" data-act="quick" data-name="${esc(q)}">${esc(q)}</button>`).join('')}</div></div>
+    ${recurringSec(m.id)}
     ${sec('近 12 週', `<div class="heat-box"><div class="heat-wrap"><div class="heat-labels"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="heat">${cells.join('')}</div></div>
       <div class="legend">輕 <i style="background:#FFD66B"></i><i style="background:#FF9F0A"></i><i style="background:#FF3B30"></i> 重</div></div>`, '每格一天，顏色是當天最嚴重的程度。')}
     ${sec(`全部紀錄 ${ss.length} 筆`, ss.length ? ss.map(symptomCell).join('') : `<div class="empty-cell">還沒有記錄症狀</div>`, '', 'icons')}`;
@@ -665,6 +824,7 @@ function refreshOpenSheet(){
   const bg = document.getElementById('sheet'); if (!bg) return;
   if (bg.dataset.view === 'report') openReport(bg.dataset.id, true);
   if (bg.dataset.view === 'trend') openTrend(bg.dataset.name, true);
+  if (bg.dataset.view === 'finding') openFinding(bg.dataset.name);
 }
 
 // iOS 風格確認選單，回傳 Promise<boolean>
@@ -686,24 +846,44 @@ function openReport(id, keep){
   const scroll = keep ? document.querySelector('#sheet .sheet-body')?.scrollTop : 0;
   const bg = openSheet(`${sheetNav(`<button class="nav-btn" data-act="close">關閉</button>`, '健檢報告', `<button class="nav-btn" data-act="form" data-kind="checkup" data-id="${id}">編輯</button>`)}
     <div class="sheet-body">
-      ${sec('', `<div class="cell"><div class="c-main"><div class="c-t" style="font-size:22px;font-weight:700">${fmtDate(c.date)}</div><div class="c-s">${esc([c.hospital, its.length + ' 項', its.filter(isAbn).length + ' 項超出範圍'].filter(Boolean).join('・'))}</div></div></div>`)}
+      ${sec('', `<div class="cell"><div class="c-main"><div class="c-t" style="font-size:22px;font-weight:700">${fmtDate(c.date)}</div><div class="c-s">${esc([c.hospital, its.length + ' 項', its.filter(flagged).length + ' 項異常'].filter(Boolean).join('・'))}</div></div></div>`)}
       ${fus.length ? sec('報告建議追蹤', fus.map((f, i) => `<div class="cell tap" data-act="fu" data-id="${id}" data-i="${i}"><div class="c-main"><div class="c-t" style="${f.done ? 'text-decoration:line-through;color:var(--label2)' : ''}">${esc(f.label)}</div><div class="c-s num">${fmtDate(f.d)}</div></div>${f.done ? `<span class="badge b-green">已完成</span>` : dueBadge(f.d)}</div>`).join('')) : ''}
-      ${its.filter(isAbn).length ? sec('<span class="red" style="font-weight:600">超出範圍</span>', its.filter(isAbn).map(i => `<div class="cell tap" data-act="trend" data-name="${esc(i.n)}"><div class="c-main"><div class="c-t">${esc(i.n)}</div><div class="c-s num">參考 ${esc(refText(i))}</div></div><div class="c-r num red">${esc(i.v)}<small>${esc(i.u || '')}</small></div>${chev}</div>`).join('')) : ''}
+      ${its.filter(flagged).length ? sec('<span class="red" style="font-weight:600">異常項目</span>', its.filter(flagged).map(i => `<div class="cell tap" data-act="${isNum(i.v) ? 'trend' : 'finding'}" data-name="${esc(i.n)}"><div class="c-main"><div class="c-t">${esc(i.n)}</div><div class="c-s ${isNum(i.v) ? 'num' : 'red'}">${isNum(i.v) ? '參考 ' + esc(refText(i)) : esc(i.v)}</div></div>${isNum(i.v) ? `<div class="c-r num red">${esc(i.v)}<small>${esc(i.u || '')}</small></div>` : ''}${chev}</div>`).join('')) : ''}
       ${[...groups].map(([g, xs]) => sec(esc(g), xs.map(i => `<div class="cell ${isNum(i.v) ? 'tap' : ''}" ${isNum(i.v) ? `data-act="trend" data-name="${esc(i.n)}"` : ''}><div class="c-main"><div class="c-t">${esc(i.n)}</div>${refText(i) ? `<div class="c-s num">參考 ${esc(refText(i))}</div>` : ''}</div>
-        <div class="c-r num ${isAbn(i) ? 'red' : ''}">${esc(i.v)}<small>${esc(i.u || '')}</small></div>${isNum(i.v) ? chev : ''}</div>`).join(''))).join('')}
+        <div class="c-r num ${flagged(i) ? 'red' : ''}" style="max-width:55%;white-space:normal">${esc(i.v)}<small>${esc(i.u || '')}</small></div>${isNum(i.v) ? chev : ''}</div>`).join(''))).join('')}
       ${c.note ? sec('醫師建議／備註', `<div class="pre">${esc(c.note)}</div>`) : ''}
     </div>`, { view:'report', id });
   if (scroll) bg.querySelector('.sheet-body').scrollTop = scroll;
 }
 
 /* ---------- 單一指標走勢 ---------- */
-function chartSVG(pts){
-  const W = 340, H = 200, pl = 40, pr = 30, pt = 22, pb = 30;
-  const last = pts[pts.length - 1], lo = num(last.lo), hi = num(last.hi);
-  const vals = pts.map(p => p.val), ext = [...vals, ...[lo, hi].filter(x => !isNaN(x))];
+// 走勢圖上要標的日子：生活改變的開始日、用藥的開始日
+function markersFor(memberId){
+  const ms = list('changes', memberId).filter(c => c.start).map(c => ({ d:c.start, label:c.title, kind:c.kind || '生活改變', end:c.end }));
+  // 只標長期用藥：沒有結束日、有慢箋、或吃超過 30 天；短期感冒藥不標，免得每張圖都被洗版
+  list('meds', memberId).filter(x => x.start && (!x.end || x.refillNext || x.refillTotal || x.end >= addDays(x.start, 30))).forEach(x => ms.push({ d:x.start, label:'開始吃 ' + x.name, kind:'用藥', end:x.end }));
+  return ms.sort((a, b) => a.d.localeCompare(b.d));
+}
+// 哪個方向算「變好」：有目標看目標；沒有就看參考範圍
+function betterDir(p, goal){
+  if (goal && isNum(goal.target)) return goal.dir === '高於' ? 1 : -1;
+  const lo = num(p.lo), hi = num(p.hi);
+  if (!isNaN(hi) && isNaN(lo)) return -1;
+  if (!isNaN(lo) && isNaN(hi)) return 1;
+  return 0;
+}
+const tms = d => new Date(String(d).slice(0,10) + 'T00:00:00').getTime();
+function chartSVG(pts, opts){
+  opts = opts || {};
+  const W = 340, H = 210, pl = 40, pr = 30, pt = 22, pb = 30;
+  const last = pts[pts.length - 1], lo = num(last.lo), hi = num(last.hi), goal = opts.goal && isNum(opts.goal.target) ? num(opts.goal.target) : NaN;
+  const vals = pts.map(p => p.val), ext = [...vals, ...[lo, hi, goal].filter(x => !isNaN(x))];
   let mn = Math.min(...ext), mx = Math.max(...ext); if (mn === mx){ mn -= 1; mx += 1; }
   const padv = (mx - mn) * .18; mn -= padv; mx += padv;
-  const X = i => pts.length === 1 ? (pl + W - pr) / 2 : pl + i * (W - pl - pr) / (pts.length - 1);
+  // 時間軸：依實際日期排，生活改變的日子才對得上
+  const marks = (opts.markers || []).filter(k => tms(k.d) >= tms(pts[0].date));
+  const t0 = tms(pts[0].date), t1 = Math.max(tms(last.date), ...marks.map(k => tms(k.d)));
+  const X = d => t1 === t0 ? (pl + W - pr) / 2 : pl + (tms(d) - t0) / (t1 - t0) * (W - pl - pr);
   const Y = v => pt + (mx - v) / (mx - mn) * (H - pt - pb);
   let g = '';
   if (!isNaN(lo) || !isNaN(hi)){
@@ -711,33 +891,63 @@ function chartSVG(pts){
     g += `<rect x="${pl}" y="${top}" width="${W - pl - pr}" height="${Math.max(0, bot - top)}" fill="var(--green)" opacity=".12"/>`;
     [lo, hi].filter(x => !isNaN(x) && x > mn && x < mx).forEach(x => g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(x)}" y2="${Y(x)}" stroke="var(--green)" stroke-width="1" stroke-dasharray="4 4" opacity=".7"/><text x="${pl - 6}" y="${Y(x) + 4}" text-anchor="end" font-size="11" fill="var(--green)">${trimNum(x)}</text>`);
   }
-  for (let k = 0; k <= 3; k++){ const v = mn + (mx - mn) * k / 3, y = Y(v); g += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="var(--sep)" stroke-width=".5"/>`; }
-  if (pts.length > 1) g += `<polyline points="${pts.map((p, i) => `${X(i)},${Y(p.val)}`).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-  pts.forEach((p, i) => { const a = isAbn(p);
-    g += `<circle cx="${X(i)}" cy="${Y(p.val)}" r="5" fill="var(--${a ? 'red' : 'blue'})" stroke="var(--cell)" stroke-width="2"/>
-      <text x="${X(i)}" y="${Y(p.val) - 10}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--${a ? 'red' : 'label'})">${esc(p.v)}</text>
-      <text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--label2)">${esc(String(p.date).slice(0,7).replace('-','/'))}</text>`; });
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" font-family="inherit">${g}</svg>`;
+  for (let k = 0; k <= 3; k++){ const y = Y(mn + (mx - mn) * k / 3); g += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="var(--sep)" stroke-width=".5"/>`; }
+  if (!isNaN(goal)) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--indigo)" stroke-width="1.5" stroke-dasharray="6 3"/><text x="${W - pr}" y="${Y(goal) - 4}" text-anchor="end" font-size="11" font-weight="600" fill="var(--indigo)">目標 ${trimNum(goal)}</text>`;
+  let prevX = -99, row = 0;
+  marks.forEach((k, i) => { const x = X(k.d); row = x - prevX < 16 ? row + 1 : 0; prevX = x; const cy = pt - 10 + row * 16;
+    g += `<line x1="${x}" x2="${x}" y1="${pt - 8}" y2="${H - pb}" stroke="var(--purple)" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="${x}" cy="${cy}" r="7" fill="var(--purple)" stroke="var(--cell)" stroke-width="1.5"/><text x="${x}" y="${cy + 3.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${i + 1}</text>`; });
+  if (pts.length > 1) g += `<polyline points="${pts.map(p => `${X(p.date)},${Y(p.val)}`).join(' ')}" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  // 點太多時只標部分數值與日期，避免擠在一起
+  const many = pts.length > 8, vmax = Math.max(...vals), vmin = Math.min(...vals);
+  let lastLabelX = -99;
+  pts.forEach((p, i) => { const a = isAbn(p), x = X(p.date), y = Y(p.val);
+    g += `<circle cx="${x}" cy="${y}" r="${many ? 3.5 : 5}" fill="var(--${a ? 'red' : 'blue'})" stroke="var(--cell)" stroke-width="${many ? 1.2 : 2}"/>`;
+    if (!many || i === pts.length - 1 || p.val === vmax || p.val === vmin) g += `<text x="${x}" y="${y - 9}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--${a ? 'red' : 'label'})">${esc(p.v)}</text>`;
+    if (x - lastLabelX >= 44 || i === pts.length - 1 && x - lastLabelX >= 30){ g += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--label2)">${esc(String(p.date).slice(2,7).replace('-','/'))}</text>`; lastLabelX = x; } });
+  return { svg:`<svg class="chart" viewBox="0 0 ${W} ${H}" font-family="inherit">${g}</svg>`, marks };
+}
+// 生活改變前後比較：之前的平均 vs 之後的平均
+function beforeAfter(pts, k, dir){
+  const b = pts.filter(p => p.date < k.d), a = pts.filter(p => p.date >= k.d && (!k.end || p.date <= k.end));
+  if (!a.length) return `還沒有${k.kind === '用藥' ? '吃藥' : '改變'}之後的數字，之後補量就能比較`;
+  if (!b.length) return `之前沒有數字可以比`;
+  const avg = xs => Math.round(xs.reduce((s, p) => s + p.val, 0) / xs.length * 10) / 10, ab = avg(b), aa = avg(a), d = aa - ab;
+  const good = dir === 0 || d === 0 ? null : (d * dir > 0);
+  const col = good === null ? 'var(--label2)' : good ? 'var(--green)' : 'var(--red)';
+  return `之前平均 ${trimNum(ab)}（${b.length} 筆）→ 之後平均 ${trimNum(aa)}（${a.length} 筆）<b style="color:${col}">${d === 0 ? '持平' : (d > 0 ? '↑ ' : '↓ ') + trimNum(Math.abs(d))}${good === null ? '' : good ? '，往好的方向' : '，往不好的方向'}</b>`;
 }
 function openTrend(name, keep){
   const m = curMember(); if (!m) return;
   const pts = series(m.id, name); if (!pts.length){ if (keep) closeSheet(); return; }
-  const last = pts[pts.length - 1], first = pts[0];
-  const d = last.val - first.val;
+  const t = trackList(m.id).find(x => x.n === name);
+  const last = pts[pts.length - 1], first = pts[0], d = last.val - first.val;
+  const goal = goalOf(m.id, name);
+  const { svg, marks } = chartSVG(pts, { goal, markers:markersFor(m.id) });
+  const color = t && t.level === 'red' ? 'red' : t && t.level === 'yellow' ? 'orange' : '';
   openSheet(`${sheetNav('', esc(name), `<button class="nav-btn b" data-act="close">完成</button>`)}
     <div class="sheet-body">
       <div class="sec" style="margin-top:8px"><div class="list">
         <div class="trend-hero"><div class="c-s">${fmtDate(last.date)}・${esc(last.where || '')}</div>
-          <div class="v ${isAbn(last) ? 'red' : ''}">${esc(last.v)}<small>${esc(last.u || '')}</small></div>
-          <div class="c-s">${[refText(last) && '參考 ' + refText(last), pts.length > 1 ? `${pts.length} 次間 ${d === 0 ? '持平' : (d > 0 ? '上升 ' : '下降 ') + trimNum(Math.abs(d))}` : ''].filter(Boolean).map(esc).join('・')}</div></div>
-        ${chartSVG(pts)}
-      </div><div class="sec-f">綠色區塊是最近一次報告的參考範圍，紅點是超出範圍。${pts.length < 2 ? '目前只有一次數字，下次健檢匯入後就會連成線。' : ''}</div></div>
-      ${sec('', `<button class="cell act tap" data-act="addreading" data-name="${esc(name)}"><span class="plus-ic">+</span>新增一次數字</button>`, '看醫生抽血、自己量血壓體重，或任何新的數字都可以補在這裡，會接進同一條走勢線。')}
+          <div class="v" ${color ? `style="color:var(--${color})"` : ''}>${esc(last.v)}<small>${esc(last.u || '')}</small></div>
+          <div class="c-s">${[refText(last) && '參考 ' + esc(refText(last)), t && t.warn && `<b style="color:var(--orange)">${esc(t.warn)}</b>`, pts.length > 1 ? `${pts.length} 次間${d === 0 ? '持平' : (d > 0 ? '上升 ' : '下降 ') + trimNum(Math.abs(d))}` : '', t && goalText(goal, t)].filter(Boolean).join('・')}</div></div>
+        ${svg}
+      </div><div class="sec-f">綠色區塊是參考範圍，紅點超出範圍${goal ? '，藍紫虛線是你的目標' : ''}${marks.length ? '，紫色編號是生活改變或開始吃藥的日子' : ''}。${pts.length < 2 ? '目前只有一次數字，補量或下次健檢後就會連成線。' : ''}</div></div>
+      ${marks.length ? sec('改變前後比較', marks.map((k, i) => `<div class="cell"><div class="ic" style="background:var(--purple);font-size:13px;font-weight:700">${i + 1}</div><div class="c-main"><div class="c-t">${esc(k.label)}</div><div class="c-s num">${fmtDate(k.d)} 起・${esc(k.kind)}</div><div class="c-s num">${beforeAfter(pts, k, betterDir(last, goal))}</div></div></div>`).join(''), '只是把數字分成改變前、改變後兩段來平均，提供參考，不代表一定是這個改變造成的。', 'icons') : ''}
+      ${sec('', `<button class="cell act tap" data-act="addreading" data-name="${esc(name)}"><span class="plus-ic">+</span>新增一次數字</button>
+        <button class="cell tap" data-act="goal" data-name="${esc(name)}"><div class="c-main"><div class="c-t">我的目標</div></div><div class="c-r">${goal ? `${goal.dir === '高於' ? '>' : '<'} ${esc(goal.target)}` : '未設定'}</div>${chev}</button>
+        <button class="cell tap" data-act="form" data-kind="change"><div class="c-main"><div class="c-t">記錄一個生活改變</div></div>${chev}</button>`,
+        '看醫生抽血、自己量的數字都補在這裡，會接進同一條走勢線。')}
       ${sec(`歷次數字 ${pts.length} 筆`, pts.slice().reverse().map(p => {
         const act = p.src === 'checkup' ? `data-act="report" data-id="${p.sid}"` : p.src === 'visit' ? `data-act="form" data-kind="visit" data-id="${p.sid}"` : `data-act="form" data-kind="reading" data-id="${p.sid}"`;
         const tag = { checkup:'健檢', visit:'看診', reading:'補填' }[p.src];
         return `<div class="cell tap" ${act}><div class="c-main"><div class="c-t num">${fmtDate(p.date)}</div><div class="c-s">${esc([tag + '・' + p.where, refText(p) && '參考 ' + refText(p)].filter(Boolean).join('・'))}</div></div><div class="c-r num ${isAbn(p) ? 'red' : ''}">${esc(p.v)}<small>${esc(p.u || '')}</small></div>${chev}</div>`; }).join(''))}
     </div>`, { view:'trend', name });
+}
+function openGoal(name){
+  const m = curMember(); if (!m) return;
+  const g = goalOf(m.id, name), last = series(m.id, name).pop() || {};
+  const hi = num(last.hi), lo = num(last.lo);
+  openForm('goal', g ? g.id : '', g ? null : { n:name, dir: !isNaN(hi) || isNaN(lo) ? '低於' : '高於', target: !isNaN(hi) ? String(hi) : !isNaN(lo) ? String(lo) : '' });
 }
 
 // 補填數字時的預設值：這個項目最近一次的單位、範圍、分類；沒有就用常見項目表
@@ -796,6 +1006,13 @@ const FORMS = {
     {k:'date',l:'日期',t:'date',req:1,def:()=>today()},{k:'source',l:'來源',ph:'例：診所抽血、自己量'},
     {k:'lo',l:'下限',grp:'參考範圍',num:1,ph:'選填'},{k:'hi',l:'上限',grp:'參考範圍',num:1,ph:'選填',hint:'預設帶上次報告的範圍，可改'},
     {k:'note',l:'備註',t:'textarea'}]},
+  change: { col:'changes', title:'生活改變', fields:[
+    {k:'title',l:'改變了什麼',req:1,ph:'例：戒手搖飲'},{k:'kind',l:'類型',t:'select',opts:['飲食','運動','作息','營養品','體重控制','其他']},
+    {k:'start',l:'開始日',t:'date',req:1,def:()=>today()},{k:'end',l:'結束日',t:'date',hint:'還在持續就留空'},
+    {k:'note',l:'細節',t:'textarea'}]},
+  goal: { col:'goals', title:'目標', fields:[
+    {k:'n',l:'項目',req:1,ro:1},{k:'dir',l:'希望',t:'select',opts:['低於','高於']},{k:'target',l:'目標值',req:1,num:1,ph:'必填',hint:'參考範圍是及格線，目標可以訂得更嚴格，例如醫師建議的數字。'},
+    {k:'note',l:'備註',t:'textarea'}]},
   med: { col:'meds', title:'用藥', fields:[
     {k:'name',l:'藥名',req:1,ph:'含劑量，例：Amlodipine 5mg'},{k:'dose',l:'每次用量',ph:'例：1 顆'},{k:'purpose',l:'用途',ph:'例：降血壓'},
     {k:'start',l:'開始日',t:'date',def:()=>today()},{k:'end',l:'結束日',t:'date',hint:'長期用藥的結束日留空'},
@@ -818,13 +1035,13 @@ function inlineField(f, val){
     const vs = list('visits', S.member).sort(byDateDesc('date'));
     return `<div class="f">${lab}<select id="${id}" name="${f.k}"><option value="">不指定</option>${vs.map(x => `<option value="${x.id}" ${x.id === val ? 'selected' : ''}>${fmtDate(x.date)} ${esc(x.dept || x.hospital || '')}</option>`).join('')}</select></div>`;
   }
-  return `<div class="f">${lab}<input id="${id}" name="${f.k}" type="${f.t || 'text'}" value="${esc(val)}" placeholder="${esc(f.ph || (f.req ? '必填' : ''))}" ${f.list ? `list="${f.list}"` : ''} ${f.t === 'number' || f.num ? 'inputmode="decimal" step="any"' : ''}></div>`;
+  return `<div class="f">${lab}<input id="${id}" name="${f.k}" type="${f.t || 'text'}" value="${esc(val)}" placeholder="${esc(f.ph || (f.req ? '必填' : ''))}" ${f.list ? `list="${f.list}"` : ''} ${f.ro ? 'readonly' : ''} ${f.t === 'number' || f.num ? 'inputmode="decimal" step="any"' : ''}></div>`;
 }
 function itemRowHTML(i){
   i = i || {};
   return `<div class="it"><div class="it-top"><button type="button" class="minus" data-act="delrow" aria-label="刪除這項">−</button><input name="in" list="dl-items" value="${esc(i.n)}" placeholder="項目名稱（可從清單選）"></div>
     <div class="it-grid"><input name="iv" value="${esc(i.v)}" placeholder="數值"><input name="iu" value="${esc(i.u)}" placeholder="單位"><input name="ilo" value="${esc(i.lo)}" inputmode="decimal" placeholder="下限"><input name="ihi" value="${esc(i.hi)}" inputmode="decimal" placeholder="上限"></div>
-    <input type="hidden" name="ig" value="${esc(i.g)}"><input type="hidden" name="iref" value="${esc(i.ref)}"></div>`;
+    <input type="hidden" name="ig" value="${esc(i.g)}"><input type="hidden" name="iref" value="${esc(i.ref)}"><input type="hidden" name="if" value="${esc(i.f)}"></div>`;
 }
 function formBodyHTML(F, vals, kind, id){
   let html = '', run = [], runGrp = '';
@@ -848,8 +1065,12 @@ function formBodyHTML(F, vals, kind, id){
   if (id) html += sec('', `<button type="button" class="cell danger tap" data-act="delete">刪除這筆${F.title}</button>`);
   return html;
 }
+// 從走勢、報告、文字發現頁打開的表單，存檔或刪除後回到原本那一頁
+function rememberBack(){ const s = document.getElementById('sheet'), v = s && s.dataset.view; S.back = v && ['trend','report','finding'].includes(v) ? { view:v, name:s.dataset.name, id:s.dataset.id } : null; }
+function goBack(){ const b = S.back; S.back = null; if (!b) return; setTimeout(() => { if (b.view === 'trend') openTrend(b.name, true); else if (b.view === 'report') openReport(b.id, true); else openFinding(b.name); }, 60); }
 function openForm(kind, id, preset){
   const F = FORMS[kind]; if (!F) return;
+  rememberBack();
   const rec = id ? (DB[F.col][id] || {}) : {};
   const vals = {};
   F.fields.forEach(f => { vals[f.k] = id ? rec[f.k] : (preset && preset[f.k] != null ? preset[f.k] : (f.def ? f.def() : '')); });
@@ -890,12 +1111,13 @@ async function saveForm(){
     else if (f.t === 'items') o[f.k] = [...form.querySelectorAll('.it')].map(r => {
       const g = n => r.querySelector(`[name=${n}]`).value.trim();
       const it = { n:g('in'), v:g('iv'), u:g('iu'), lo:g('ilo'), hi:g('ihi') };
-      if (g('ig')) it.g = g('ig'); if (g('iref')) it.ref = g('iref');
+      if (g('ig')) it.g = g('ig'); if (g('iref')) it.ref = g('iref'); if (g('if')) it.f = g('if');
       return it; }).filter(i => i.n || i.v);
     else if (f.t === 'range') o[f.k] = +form.elements[f.k].value;
     else o[f.k] = (form.elements[f.k].value || '').trim();
     if (f.req && !o[f.k]){ toast(`請填「${f.l}」`); form.elements[f.k]?.focus(); return; }
   }
+  if (kind === 'goal' && !isNum(o.target)){ toast('目標值請填數字'); return; }
   if (kind === 'reading'){
     if (!isNum(o.v)){ toast('數值請填數字，例如 42 或 5.6'); form.elements.v.focus(); return; }
     if ((o.lo && !isNum(o.lo)) || (o.hi && !isNum(o.hi))){ toast('參考範圍請填數字'); return; }
@@ -910,7 +1132,7 @@ async function saveForm(){
   try {
     await Store.put(F.col, id, o);
     if (kind === 'member' && !bg.dataset.id){ S.member = id; localStorage.setItem('fh-member', id); render(); }
-    closeSheet(); toast('已儲存');
+    closeSheet(); toast('已儲存'); goBack();
   } catch(e){ console.error(e); toast('儲存失敗：' + (e.code || e.message)); }
 }
 
@@ -921,7 +1143,7 @@ async function deleteRec(){
     if (n){ await ask({ title:'還不能刪除', msg:`這位家人底下還有 ${n} 筆紀錄，請先刪掉那些紀錄，或只改名。`, okOnly:true }); return; }
   }
   if (!await ask({ msg:`刪除後無法復原。`, ok:`刪除這筆${F.title}`, destructive:true })) return;
-  try { await Store.del(F.col, id); closeSheet(); toast('已刪除'); }
+  try { await Store.del(F.col, id); closeSheet(); toast('已刪除'); goBack(); }
   catch(e){ toast('刪除失敗：' + (e.code || e.message)); }
 }
 
@@ -967,7 +1189,7 @@ async function importJSON(){
 function cleanItem(i){
   const s = x => x == null ? '' : String(x).trim().slice(0, 200);
   const o = { n:s(i.n), v:s(i.v), u:s(i.u), lo:s(i.lo), hi:s(i.hi) };
-  if (i.g) o.g = s(i.g); if (i.ref) o.ref = s(i.ref);
+  if (i.g) o.g = s(i.g); if (i.ref) o.ref = s(i.ref); if (i.f) o.f = '1';
   return o;
 }
 async function importCheckups(){
@@ -975,21 +1197,48 @@ async function importCheckups(){
   const file = await pickFile(); if (!file) return;
   try {
     const j = JSON.parse(await file.text());
-    if (j.app !== 'family-health' || j.kind !== 'checkup-import' || !Array.isArray(j.checkups)) throw new Error('不是健檢匯入檔（完整備份請用「從備份檔還原」）');
-    let added = 0;
-    for (const c of j.checkups){
+    if (j.app !== 'family-health' || j.kind !== 'checkup-import' || !(Array.isArray(j.checkups) || Array.isArray(j.visits))) throw new Error('不是健檢匯入檔（完整備份請用「從備份檔還原」）');
+    let added = 0, addedV = 0;
+    for (const c of asArr(j.checkups)){
       if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date || '') || !Array.isArray(c.items)) throw new Error('檔案格式不對：缺日期或項目');
       const items = c.items.map(cleanItem).filter(i => i.n);
       const dup = list('checkups', m.id).some(x => x.date === c.date && (x.hospital || '') === (c.hospital || ''));
       const other = j.member && j.member !== m.name ? `\n⚠️ 檔案標示是「${j.member}」的報告，目前選的是「${m.name}」` : '';
-      const ok = await ask({ title:`匯入到「${m.name}」`, msg:`${fmtDate(c.date)} ${c.hospital || ''}\n${items.length} 項，其中 ${items.filter(isAbn).length} 項超出範圍${dup ? '\n⚠️ 已經有同一天、同院所的報告，匯入會多一筆' : ''}${other}\n只會新增這一筆，不會動到其他資料。`, ok:'匯入' });
-      if (!ok) continue;
-      const rec = { memberId:m.id, date:c.date, hospital:String(c.hospital || '').slice(0,100), items, note:String(c.note || '').slice(0,5000), created:Date.now() };
       const fus = asArr(c.followUps).filter(f => f && /^\d{4}-\d{2}-\d{2}$/.test(f.d || '') && f.label).map(f => ({ d:f.d, label:String(f.label).slice(0,200) }));
+      if (dup){
+        const ex = list('checkups', m.id).find(x => x.date === c.date && (x.hospital || '') === (c.hospital || ''));
+        const have = new Set(asArr(ex.items).map(i => i.n)), add = items.filter(i => !have.has(i.n));
+        const i = await choose(`「${m.name}」已經有 ${fmtDate(c.date)} ${c.hospital || ''} 的報告`, [`合併：只補上缺少的 ${add.length} 項`, '另存成一份新的報告']);
+        if (i < 0) continue;
+        if (i === 0){
+          const haveFu = new Set(asArr(ex.followUps).map(f => f.label));
+          const { id, ...rest } = ex;
+          await Store.put('checkups', id, { ...rest, items:[...asArr(ex.items), ...add], followUps:[...asArr(ex.followUps), ...fus.filter(f => !haveFu.has(f.label))], note: ex.note || String(c.note || '').slice(0,5000) });
+          added++; continue;
+        }
+      } else {
+        const ok = await ask({ title:`匯入到「${m.name}」`, msg:`${fmtDate(c.date)} ${c.hospital || ''}\n${items.length} 項，其中 ${items.filter(flagged).length} 項異常${other}\n只會新增這一筆，不會動到其他資料。`, ok:'匯入' });
+        if (!ok) continue;
+      }
+      const rec = { memberId:m.id, date:c.date, hospital:String(c.hospital || '').slice(0,100), items, note:String(c.note || '').slice(0,5000), created:Date.now() };
       if (fus.length) rec.followUps = fus;
       await Store.put('checkups', uid(), rec); added++;
     }
-    if (added){ closeSheet(); S.tab = 'checkups'; S.ckFilter = ''; render(); scrollTo(0,0); toast(`已匯入 ${added} 份報告`); }
+    // 看診紀錄（門診抽血的數字）：同一天同院所已經有的話，只補缺少的數字，不覆蓋
+    for (const v of asArr(j.visits)){
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date || '')) throw new Error('檔案格式不對：看診缺日期');
+      const items = asArr(v.items).map(cleanItem).filter(i => i.n), s = x => String(x || '').slice(0, 2000);
+      const ex = list('visits', m.id).find(x => x.date === v.date && (x.hospital || '') === (v.hospital || ''));
+      if (ex){
+        const have = new Set(asArr(ex.items).map(i => i.n)), add = items.filter(i => !have.has(i.n));
+        if (!add.length) continue;
+        if (!await ask({ title:`補進 ${fmtDate(v.date)} ${v.hospital || ''} 的看診`, msg:`這次看診已經有紀錄，只會補上缺少的 ${add.length} 項數字，原本的內容不動。`, ok:'補上' })) continue;
+        const { id, ...rest } = ex; await Store.put('visits', id, { ...rest, items:[...asArr(ex.items), ...add] }); addedV++; continue;
+      }
+      if (!await ask({ title:`匯入看診到「${m.name}」`, msg:`${fmtDate(v.date)} ${v.hospital || ''}\n${items.length} 項數字，其中 ${items.filter(flagged).length} 項超出範圍\n只會新增這一筆看診。`, ok:'匯入' })) continue;
+      await Store.put('visits', uid(), { memberId:m.id, date:v.date, hospital:s(v.hospital), dept:s(v.dept), doctor:s(v.doctor), diagnosis:s(v.diagnosis), complaint:s(v.complaint), orders:s(v.orders), note:s(v.note), items, created:Date.now() }); addedV++;
+    }
+    if (added || addedV){ closeSheet(); S.tab = 'checkups'; S.ckFilter = ''; render(); scrollTo(0,0); toast([added && `${added} 份報告`, addedV && `${addedV} 次看診`].filter(Boolean).join('、') + ' 已匯入'); }
   } catch(e){ ask({ title:'匯入失敗', msg:e.message, okOnly:true }); }
 }
 
@@ -1004,7 +1253,8 @@ function openSummary(months){
   const visits = list('visits', m.id).filter(v => v.date >= from).sort(byDateDesc('date'));
   const sy = list('symptoms', m.id).filter(s => s.at.slice(0,10) >= from).sort(byDateDesc('at'));
   const agg = {}; sy.forEach(s => { const a = agg[s.name] = agg[s.name] || { n:0, max:0, last:'', first:s.at, sum:0 }; a.n++; a.sum += +s.severity || 0; a.max = Math.max(a.max, +s.severity || 0); if (!a.last || s.at > a.last) a.last = s.at; if (s.at < a.first) a.first = s.at; });
-  const focus = trackList(m.id).filter(t => t.abn).sort((a, b) => b.dev - a.dev);
+  const tlAll = trackList(m.id), focus = tlAll.filter(t => t.abn).sort((a, b) => b.dev - a.dev), watch = tlAll.filter(t => t.level === 'yellow');
+  const rec = recurring(m.id), chs = list('changes', m.id).filter(c => !c.end || c.end >= from).sort(byDateDesc('start')), fl = findingList(m.id).filter(f => f.last.f);
 
   document.getElementById('summary')?.remove();
   const el = document.createElement('div'); el.className = 'summary'; el.id = 'summary';
@@ -1031,6 +1281,10 @@ function openSummary(months){
         ${Object.entries(agg).sort((a,b) => b[1].n - a[1].n).map(([k, a]) => `<tr><td>${esc(k)}</td><td class="num">${a.n}</td><td class="num">${(a.sum / a.n).toFixed(1)} / ${a.max}</td><td class="num">${fmtDate(a.first)}</td><td class="num">${fmtDate(a.last)}</td></tr>`).join('')}</table>
         ${sy.filter(s => s.trigger || s.note).length ? `<div style="margin-top:6px;font-size:13px">${sy.filter(s => s.trigger || s.note).slice(0,6).map(s => `<div>・${fmtDate(s.at)} ${esc(s.name)}：${esc([s.trigger && '誘因 ' + s.trigger, s.note].filter(Boolean).join('；'))}</div>`).join('')}</div>` : ''}` : `<div class="meta">這段期間沒有記錄症狀</div>`}
 
+      ${rec.length ? `<div style="margin-top:6px;font-size:13px" class="warn">30 天內反覆出現：${rec.map(r => `${esc(r.name)} ${r.n} 次`).join('、')}</div>` : ''}
+
+      ${chs.length ? `<h4>生活改變</h4><table><tr><th>開始</th><th>內容</th><th>類型</th></tr>${chs.map(c => `<tr><td class="num">${fmtDate(c.start)}</td><td>${esc(c.title)}${c.end ? `（至 ${fmtDate(c.end)}）` : ''}</td><td>${esc(c.kind || '')}</td></tr>`).join('')}</table>` : ''}
+
       <h4>近期看診（${visits.length}）</h4>
       ${visits.length ? `<table><tr><th>日期</th><th>院所／科別</th><th>診斷</th><th>醫囑</th></tr>
         ${visits.map(v => `<tr><td class="num">${fmtDate(v.date)}</td><td>${esc(v.hospital || '')} ${esc(v.dept || '')}</td><td>${esc(v.diagnosis || '')}</td><td>${esc(v.orders || '')}</td></tr>`).join('')}</table>` : `<div class="meta">這段期間沒有看診紀錄</div>`}
@@ -1038,6 +1292,9 @@ function openSummary(months){
       <h4>超出參考範圍的檢驗數字（各項最新一次）</h4>
       ${focus.length ? `<table><tr><th>項目</th><th>最新數值</th><th>日期／來源</th><th>參考範圍</th><th>前一次</th></tr>
         ${focus.map(t => `<tr><td>${esc(t.n)}</td><td class="num warn">${esc(t.last.v)} ${esc(t.last.u || '')}</td><td class="num">${fmtDate(t.last.date)} ${esc(t.last.where || '')}</td><td class="num">${esc(refText(t.last))}</td><td class="num">${t.prev ? esc(t.prev.v) + '（' + fmtDate(t.prev.date) + '）' : ''}</td></tr>`).join('')}</table>` : `<div class="meta">沒有超出參考範圍的項目</div>`}
+
+      ${watch.length ? `<h4>在範圍內但需要留意</h4><table><tr><th>項目</th><th>最新數值</th><th>日期</th><th>參考範圍</th><th>原因</th></tr>${watch.map(t => `<tr><td>${esc(t.n)}</td><td class="num">${esc(t.last.v)} ${esc(t.last.u || '')}</td><td class="num">${fmtDate(t.last.date)}</td><td class="num">${esc(refText(t.last))}</td><td>${esc(t.warn)}</td></tr>`).join('')}</table>` : ''}
+      ${fl.length ? `<h4>影像與心電圖異常發現（最新一次）</h4><table>${fl.map(f => `<tr><th style="width:110px">${esc(f.n)}</th><td class="warn">${esc(f.last.v)}</td><td class="num">${fmtDate(f.last.date)}</td></tr>`).join('')}</table>` : ''}
 
       <div class="sum-note">本摘要由家屬自行記錄整理，僅供就醫溝通參考。</div>
     </div>`;
@@ -1099,13 +1356,17 @@ document.addEventListener('click', async e => {
     case 'member': S.member = b.dataset.id; S.ckFilter = ''; localStorage.setItem('fh-member', S.member); render(); break;
     case 'form': if (b.dataset.kind !== 'member' && !curMember()) return; openForm(b.dataset.kind, b.dataset.id); break;
     case 'quick': openForm('symptom', '', { name: b.dataset.name }); break;
-    case 'close': closeSheet(); break;
+    case 'close': { const f = document.querySelector('#sheet form'); closeSheet(); if (f) goBack(); else S.back = null; } break;
     case 'delete': deleteRec(); break;
     case 'addrow': { const box = document.getElementById('items'); box.insertAdjacentHTML('beforeend', itemRowHTML()); box.lastElementChild.querySelector('input').focus(); break; }
     case 'delrow': b.closest('.it').remove(); break;
     case 'log': try { await Store.setLog(today(), b.dataset.key, b.dataset.on !== '1'); } catch(err){ toast('儲存失敗'); } break;
     case 'addck': { const i = await choose('新增到「' + (curMember()?.name || '') + '」', ['單項數字（看診、自己量）', '整份健檢報告']); if (i === 0) addReading(); else if (i === 1) openForm('checkup'); break; }
     case 'addreading': addReading(b.dataset.name); break;
+    case 'goal': openGoal(b.dataset.name); break;
+    case 'finding': openFinding(b.dataset.name); break;
+    case 'quickm': openQuick(b.dataset.k); break;
+    case 'ics': exportICS(); break;
     case 'trend': openTrend(b.dataset.name); break;
     case 'report': openReport(b.dataset.id); break;
     case 'fu': toggleFollowUp(b.dataset.id, +b.dataset.i); break;
