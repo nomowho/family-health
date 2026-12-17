@@ -350,6 +350,19 @@ function refText(it){
 function trimNum(n){ return String(Math.round(n * 100) / 100); }
 function asArr(x){ return Array.isArray(x) ? x : (x && typeof x === 'object' ? Object.values(x) : []); }
 function medActive(m, day){ day = day || today(); return (!m.start || m.start <= day) && (!m.end || m.end >= day); }
+// 每幾天吃一次；沒填或 1 ＝每天
+function medEvery(x){ const n = parseInt(x.every, 10); return n > 1 ? n : 1; }
+function freqText(x){ const n = medEvery(x), f = asArr(x.freq).join('、'); return n > 1 ? `每 ${n} 天一次${f ? '・' + f : ''}` : f; }
+// 不是天天吃的藥：從上次實際吃的那天往後算；還沒記過就從開始日推
+function medDue(x){
+  const t = today(), n = medEvery(x); if (n === 1) return { due:true };
+  let last = '';
+  Object.entries(DB.medLogs || {}).forEach(([d, l]) => { if (d <= t && d > last && Object.keys(l || {}).some(k => l[k] && k.startsWith(x.id + '_'))) last = d; });
+  if (last === t) return { due:true, taken:true, last, next:addDays(t, n) };
+  if (last){ const next = addDays(last, n); return { due:next <= t, last, next }; }
+  const gap = x.start ? -daysUntil(x.start) : 0, next = gap > 0 ? addDays(x.start, Math.ceil(gap / n) * n) : t;
+  return { due:next <= t, last:'', next };
+}
 function curMember(){ return DB.members[S.member] ? { id: S.member, ...DB.members[S.member] } : null; }
 async function sha(s){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('fh-' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join(''); }
 function groupBy(items){ const g = new Map(); items.forEach(i => { const k = i.g || '其他'; if (!g.has(k)) g.set(k, []); g.get(k).push(i); }); return g; }
@@ -449,6 +462,8 @@ function seedDemo(){
   d.meds.k1 = { memberId:m2, name:'Metformin 500mg', dose:'1 顆', freq:['早','晚'], purpose:'降血糖', start:addDays(t,-28), end:'', visitId:'v1', refillNo:'2', refillTotal:'3', refillNext:addDays(t,3) };
   d.meds.k2 = { memberId:m2, name:'Amlodipine 5mg', dose:'1 顆', freq:['早'], purpose:'降血壓', start:addDays(t,-28), end:'', visitId:'v1', refillNo:'2', refillTotal:'3', refillNext:addDays(t,3) };
   d.meds.k3 = { memberId:m1, name:'喉嚨消炎藥', dose:'1 包', freq:['早','中','晚'], purpose:'咽喉炎', start:addDays(t,-6), end:addDays(t,1), visitId:'v2' };
+  d.meds.k4 = { memberId:m1, name:'示範甲狀腺藥', dose:'1 顆', every:'3', freq:['早'], purpose:'甲狀腺', start:addDays(t,-30), end:'', visitId:'' };
+  d.medLogs[addDays(t,-3)] = { 'k4_早': true };
   d.symptoms.s1 = { memberId:m1, at:addDays(t,-8) + 'T21:30', name:'喉嚨痛', severity:5, duration:'一整天', trigger:'熬夜', note:'' };
   d.symptoms.s2 = { memberId:m1, at:addDays(t,-7) + 'T08:10', name:'咳嗽', severity:4, duration:'早上', trigger:'', note:'有痰' };
   d.symptoms.s3 = { memberId:m1, at:addDays(t,-2) + 'T15:00', name:'肩頸痠痛', severity:3, duration:'下午', trigger:'久坐', note:'' };
@@ -610,13 +625,16 @@ function exportICS(){
 
 function homeHTML(m){
   const t = today();
-  const meds = list('meds', m.id).filter(x => medActive(x)).sort((a,b) => a.name.localeCompare(b.name));
-  const logs = DB.medLogs[t] || {};
+  const meds = list('meds', m.id).filter(x => medActive(x)).map(x => ({ ...x, sch:medDue(x) })).sort((a,b) => (b.sch.due - a.sch.due) || a.name.localeCompare(b.name));
+  const logs = DB.medLogs[t] || {}, yst = addDays(t, -1);
   const medCells = meds.length ? meds.map(x => {
-    const fq = (x.freq && x.freq.length) ? x.freq : ['需要時'];
-    return `<div class="cell col"><div class="hd">${icon(I.pill,'orange')}<div class="c-main"><div class="c-t">${esc(x.name)}</div>${x.dose || x.purpose ? `<div class="c-s">${esc([x.dose, x.purpose].filter(Boolean).join('・'))}</div>` : ''}</div></div>
+    const n = medEvery(x), c = x.sch, fq = (x.freq && x.freq.length) ? x.freq : [n > 1 ? '今天' : '需要時'];
+    const md = d => fmtDate(d).slice(5), late = n > 1 && c.due && !c.taken && c.next < t;
+    const when = n === 1 ? '' : c.taken ? `每 ${n} 天一次・下次 ${md(c.next)}` : !c.due ? `今天不用吃・下次 ${md(c.next)}（${daysUntil(c.next)} 天後）` : late ? `原定 ${md(c.next)} 吃，還沒記錄` : `每 ${n} 天一次・今天要吃`;
+    const yk = x.id + '_' + fq[0];
+    return `<div class="cell col"><div class="hd">${icon(I.pill,'orange')}<div class="c-main"><div class="c-t">${esc(x.name)}</div>${x.dose || x.purpose ? `<div class="c-s">${esc([x.dose, x.purpose].filter(Boolean).join('・'))}</div>` : ''}${when ? `<div class="c-s num" style="font-weight:500;color:var(--${late ? 'orange' : c.due && !c.taken ? 'blue' : 'label2'})">${esc(when)}</div>` : ''}</div></div>
       <div class="slots">${fq.map(s => { const k = x.id + '_' + s, on = !!logs[k];
-        return `<button class="slot ${on ? 'done' : ''}" data-act="log" data-key="${k}" data-on="${on ? 1 : 0}"><span class="ck">${on ? '✓' : ''}</span>${esc(s)}・${on ? '已吃' : '未吃'}</button>`; }).join('')}</div></div>`;
+        return `<button class="slot ${on ? 'done' : ''}" data-act="log" data-key="${k}" data-on="${on ? 1 : 0}" ${c.due ? '' : `data-early="${esc(md(c.next))}"`}><span class="ck">${on ? '✓' : ''}</span>${esc(s)}・${on ? '已吃' : c.due ? '未吃' : '提早吃'}</button>`; }).join('')}${late ? `<button class="slot" data-act="log" data-key="${yk}" data-on="0" data-day="${yst}"><span class="ck"></span>補記昨天已吃</button>` : ''}</div></div>`;
   }).join('') : `<div class="empty-cell">今天沒有要吃的藥</div>`;
 
   const up = upcomingFor(m).slice(0, 8);
@@ -778,7 +796,7 @@ function visitsHTML(m){
 
 /* ---------- 用藥 ---------- */
 function medCell(x){
-  const lines = [[(x.freq || []).join('、'), x.purpose].filter(Boolean).join('・'), `${x.start ? fmtDate(x.start) : '?'} → ${x.end ? fmtDate(x.end) : '持續'}`];
+  const lines = [[freqText(x), x.purpose].filter(Boolean).join('・'), `${x.start ? fmtDate(x.start) : '?'} → ${x.end ? fmtDate(x.end) : '持續'}`];
   return `<div class="cell tap" data-act="form" data-kind="med" data-id="${x.id}">${icon(I.pill, medActive(x) ? 'orange' : 'label3')}<div class="c-main"><div class="c-t">${esc(x.name)}${x.dose ? `<span style="color:var(--label2)">　${esc(x.dose)}</span>` : ''}</div>${lines.filter(Boolean).map(l => `<div class="c-s num">${esc(l)}</div>`).join('')}
     ${x.refillNext && medActive(x) ? `<div class="c-s" style="color:var(--purple)">慢箋 ${esc(x.refillNo || '?')}/${esc(x.refillTotal || '?')}・下次領藥 ${fmtDate(x.refillNext)}</div>` : ''}</div>${chev}</div>`;
 }
@@ -1026,6 +1044,7 @@ const FORMS = {
     {k:'name',l:'藥名',req:1,ph:'含劑量，例：Amlodipine 5mg'},{k:'dose',l:'每次用量',ph:'例：1 顆'},{k:'purpose',l:'用途',ph:'例：降血壓'},
     {k:'start',l:'開始日',t:'date',def:()=>today()},{k:'end',l:'結束日',t:'date',hint:'長期用藥的結束日留空'},
     {k:'visitId',l:'哪次看診開的',t:'visit'},
+    {k:'every',l:'每幾天吃一次',t:'number',ph:'每天',grp:'多久吃一次',hint:'天天吃就留空。例：3 天吃 1 顆，這裡填 3，上面的每次用量填 1 顆。下次哪天吃，會從你上次記錄「已吃」的那天往後算。'},
     {k:'freq',l:'服用時間',t:'checks',opts:FREQ},
     {k:'refillNo',l:'第幾次領',t:'number',grp:'慢性處方箋'},{k:'refillTotal',l:'共幾次',t:'number',grp:'慢性處方箋'},{k:'refillNext',l:'下次領藥日',t:'date',grp:'慢性處方箋'},
     {k:'note',l:'備註（副作用等）',t:'textarea'}]},
@@ -1059,7 +1078,7 @@ function formBodyHTML(F, vals, kind, id){
   for (const f of F.fields){
     const v = vals[f.k];
     if (f.t === 'textarea'){ flush(); html += sec(esc(f.l), `<div class="f"><textarea id="f_${f.k}" name="${f.k}" placeholder="選填">${esc(v)}</textarea></div>`); continue; }
-    if (f.t === 'checks'){ flush(); html += sec(esc(f.l), f.opts.map(o => `<label class="chk"><input type="checkbox" name="${f.k}" value="${esc(o)}" ${(v || []).includes(o) ? 'checked' : ''}>${esc(o)}<span class="mark">✓</span></label>`).join(''), '都不勾＝需要時才吃'); continue; }
+    if (f.t === 'checks'){ flush(); html += sec(esc(f.l), f.opts.map(o => `<label class="chk"><input type="checkbox" name="${f.k}" value="${esc(o)}" ${(v || []).includes(o) ? 'checked' : ''}>${esc(o)}<span class="mark">✓</span></label>`).join(''), '都不勾＝需要時才吃；有填「每幾天吃一次」的藥，不勾也會照日子提醒。'); continue; }
     if (f.t === 'items'){ flush();
       const rows = (v && asArr(v).length ? asArr(v) : Array.from({ length: f.rows ?? 3 }, () => ({}))).map(itemRowHTML).join('');
       html += `<div class="sec"><div class="sec-h">${esc(f.l)}</div><div class="it-head"><span>數值</span><span>單位</span><span>下限</span><span>上限</span></div>
@@ -1127,6 +1146,7 @@ async function saveForm(){
     else o[f.k] = (form.elements[f.k].value || '').trim();
     if (f.req && !o[f.k]){ toast(`請填「${f.l}」`); form.elements[f.k]?.focus(); return; }
   }
+  if (kind === 'med' && o.every && !/^([1-9]|[1-8]\d|90)$/.test(o.every)){ toast('「每幾天吃一次」請填 1 到 90 的整數'); form.elements.every.focus(); return; }
   if (kind === 'goal' && !isNum(o.target)){ toast('目標值請填數字'); return; }
   if (kind === 'reading'){
     if (!isNum(o.v)){ toast('數值請填數字，例如 42 或 5.6'); form.elements.v.focus(); return; }
@@ -1349,12 +1369,14 @@ function medQueue(data){
   return ms.map((x, k) => {
     const days = parseInt(x.days, 10), rNo = parseInt(x.refillNo, 10), rTot = parseInt(x.refillTotal, 10);
     const chronic = rTot > 1;
-    const preset = { name:x.name, dose:x.dose || '', purpose:x.purpose || '', start, freq:asArr(x.freq).filter(f => FREQ.includes(f)),
+    const ev = parseInt(x.every, 10);
+    const preset = { every: ev > 1 && ev <= 90 ? String(ev) : '', name:x.name, dose:x.dose || '', purpose:x.purpose || '', start, freq:asArr(x.freq).filter(f => FREQ.includes(f)),
       end: days > 0 && !chronic ? addDays(start, days - 1) : '', refillNo:isNaN(rNo) ? '' : String(rNo), refillTotal:isNaN(rTot) ? '' : String(rTot),
       refillNext: chronic && days > 0 && rNo < rTot ? addDays(start, days) : '', note:x.warn || '' };
     if (x.hospital || data.hospital) preset.note = [preset.note, `開藥：${data.hospital || ''}`].filter(Boolean).join('\n');
     return { kind:'med', preset, unsure:x.unsure ? ['*'] : [],
       banner:[`藥袋第 ${k + 1}／${ms.length} 種：${x.name}。請對照藥袋確認，沒問題再按「完成」。`,
+        ev > 1 && `讀到每 ${ev} 天吃一次，請確認間隔天數。`,
         x.unsure && '這一種看不太清楚，藥名和用法請特別確認。',
         chronic ? '慢性處方箋：結束日留空，下次領藥日是用給藥天數推算的。' : days > 0 ? `給藥 ${days} 天，已算好結束日。` : '',
         k === 0 && data.note].filter(Boolean) };
@@ -1403,7 +1425,7 @@ function openSummary(months){
 
       <h4>目前用藥（${meds.length}）</h4>
       ${meds.length ? `<table><tr><th>藥名</th><th>用量</th><th>時間</th><th>用途</th><th>開始</th></tr>
-        ${meds.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.dose || '')}</td><td>${esc((x.freq || []).join('、'))}</td><td>${esc(x.purpose || '')}</td><td class="num">${fmtDate(x.start)}</td></tr>`).join('')}</table>` : `<div class="meta">無</div>`}
+        ${meds.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.dose || '')}</td><td>${esc(freqText(x))}</td><td>${esc(x.purpose || '')}</td><td class="num">${fmtDate(x.start)}</td></tr>`).join('')}</table>` : `<div class="meta">無</div>`}
 
       <h4>近期症狀（${sy.length} 筆）</h4>
       ${Object.keys(agg).length ? `<table><tr><th>症狀</th><th>次數</th><th>平均／最嚴重</th><th>第一次</th><th>最近一次</th></tr>
@@ -1491,7 +1513,9 @@ document.addEventListener('click', async e => {
     case 'delete': deleteRec(); break;
     case 'addrow': { const box = document.getElementById('items'); box.insertAdjacentHTML('beforeend', itemRowHTML()); box.lastElementChild.querySelector('input').focus(); break; }
     case 'delrow': b.closest('.it').remove(); break;
-    case 'log': try { await Store.setLog(today(), b.dataset.key, b.dataset.on !== '1'); } catch(err){ toast('儲存失敗'); } break;
+    case 'log':
+      if (b.dataset.early && b.dataset.on !== '1' && !await ask({ title:'今天不是該吃的日子', msg:`下次是 ${b.dataset.early}。確定今天已經吃了嗎？記錄後會從今天重新往後算。`, ok:'今天已吃' })) break;
+      try { await Store.setLog(b.dataset.day || today(), b.dataset.key, b.dataset.on !== '1'); } catch(err){ toast('儲存失敗'); } break;
     case 'addck': { const i = await choose('新增到「' + (curMember()?.name || '') + '」', ['📷 拍抽血單／檢驗截圖', '單項數字（看診、自己量）', '整份健檢報告']); if (i === 0) runOcr('labs'); else if (i === 1) addReading(); else if (i === 2) openForm('checkup'); break; }
     case 'ocr': runOcr(b.dataset.mode); break;
     case 'addreading': addReading(b.dataset.name); break;
